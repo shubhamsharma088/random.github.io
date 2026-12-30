@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    try {
+      const stored = localStorage.getItem("color-scheme");
+      const qp = location.protocol === "file:" ? new URLSearchParams(location.search).get("theme") : null;
+      const val = (stored === "light" || stored === "dark") ? stored : (qp === "light" || qp === "dark" ? qp : "light dark");
+      document.querySelector('meta[name="color-scheme"]').content = val;
+    } catch {}
+  </script>
+  <title>React Hooks & State Architecture — Visual Model</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#f8fafc, #090b10);
+      --surface: light-dark(#ffffff, #11141d);
+      --surface-2: light-dark(#f1f5f9, #181c28);
+      --surface-hover: light-dark(#e2e8f0, #202536);
+      --surface-selected: light-dark(#e0f2fe, #21293f);
+      --layer-bg: light-dark(rgba(255, 255, 255, 0.94), rgba(17, 20, 29, 0.92));
+      --dot-grid: light-dark(#cbd5e1, #1b2030);
+      --border: light-dark(#cbd5e1, #252b3b);
+      --border-hover: light-dark(#64748b, #3a4259);
+      --text: light-dark(#0f172a, #eef1f8);
+      --text-soft: light-dark(#334155, #cbd5e1);
+      --muted: light-dark(#475569, #94a0b8);
+      --chip-bg: light-dark(rgba(15, 23, 42, 0.06), rgba(255, 255, 255, 0.06));
+      --react: #38bdf8;
+      --react-text: light-dark(#0369a1, #38bdf8);
+      --r19: #a855f7;
+      --effect: #f59e0b;
+      --store: #22c55e;
+      --store-text: light-dark(#15803d, #22c55e);
+      --bad: #ef4444;
+      --danger-text: light-dark(#b91c1c, #fca5a5);
+      --b-core-text: light-dark(#0369a1, #7dd3fc);
+      --b-r19-text: light-dark(#7e22ce, #d8b4fe);
+      --b-effect-text: light-dark(#b45309, #fcd34d);
+      --b-lib-text: light-dark(#15803d, #86efac);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
+    :root:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
+
+    html { box-sizing: border-box; }
+    body, header, nav, main, aside, section, div, span, h1, h2, h3, p, pre, form, a, button, input, select, label {
+      box-sizing: inherit;
+    }
+    html, body {
+      margin: 0; height: 100dvh; display: flex; flex-direction: column;
+      background: var(--bg); color: var(--text);
+      font-family: var(--sans); font-size: 13px;
+      overflow: hidden;
+    }
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      width: 1px !important;
+      height: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+    :where(a, button, input, select, textarea):focus-visible {
+      outline: 2px solid var(--react);
+      outline-offset: 2px;
+    }
+
+    /* Topbar */
+    .topbar {
+      min-height: 54px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px;
+      padding: 8px 14px;
+      user-select: none;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 8px;
+      font-weight: 700; font-size: 14px; letter-spacing: -0.02em;
+      padding-right: 12px; border-right: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .brand-title {
+      margin: 0; font-size: inherit; font-weight: inherit; letter-spacing: inherit;
+    }
+    .brand-icon {
+      width: 24px; height: 24px; border-radius: 7px;
+      background: linear-gradient(135deg, var(--react), var(--r19));
+      display: grid; place-items: center; font-weight: 900; font-size: 13px; color: #05080f;
+    }
+    .home-link {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 5px 10px; border-radius: 7px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--muted); text-decoration: none;
+      font-size: 12px; font-weight: 600; white-space: nowrap; flex-shrink: 0;
+      min-block-size: 28px;
+      transition: color 0.12s, border-color 0.12s, background 0.12s;
+    }
+    .home-link:hover { color: var(--text); border-color: var(--react); background: var(--surface-hover); }
+    .home-link:focus-visible { outline: 2px solid var(--react); outline-offset: 2px; color: var(--text); }
+
+    .theme-toggle {
+      margin-left: auto;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      min-inline-size: 32px; min-block-size: 28px; padding: 5px 10px;
+      border-radius: 7px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text);
+      cursor: pointer; font-family: inherit; font-size: 12px; font-weight: 600; white-space: nowrap; flex-shrink: 0;
+      transition: border-color 0.12s, background 0.12s;
+    }
+    .theme-toggle:hover { border-color: var(--react); background: var(--surface-hover); }
+    .theme-opt-light { display: none; }
+    .theme-opt-dark { display: inline-flex; align-items: center; gap: 5px; }
+    @media (prefers-color-scheme: dark) {
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-opt-dark { display: none; }
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-opt-light { display: inline-flex; align-items: center; gap: 5px; }
+    }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-opt-dark { display: none; }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-opt-light { display: inline-flex; align-items: center; gap: 5px; }
+
+    .tabs {
+      display: flex; background: var(--bg); padding: 3px; border-radius: 8px;
+      border: 1px solid var(--border); gap: 3px;
+    }
+    .tab-btn {
+      background: transparent; border: none; color: var(--muted);
+      padding: 5px 10px; border-radius: 6px; cursor: pointer;
+      font-family: inherit; font-size: 12px; font-weight: 600;
+      white-space: nowrap;
+    }
+    .tab-btn.active { background: var(--surface-2); color: var(--text); }
+
+    .search-box {
+      flex: 1; min-width: 110px; max-width: 250px;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 8px; padding: 5px 10px; color: var(--text);
+      font-size: 12px;
+    }
+    .search-box:focus { border-color: var(--react); }
+
+    select.filter-sel {
+      background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 7px;
+      padding: 5px 8px; font-size: 12px; font-family: inherit;
+    }
+
+    /* Main Split */
+    .layout {
+      flex: 1; min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 430px;
+    }
+    @media (max-width: 1080px) {
+      .layout { grid-template-columns: 1fr 350px; }
+    }
+
+    .canvas-pane {
+      overflow-y: auto;
+      padding: 18px 22px 44px;
+      background-image: radial-gradient(var(--dot-grid) 1px, transparent 1px);
+      background-size: 22px 22px;
+    }
+
+    .legend {
+      display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
+      margin-bottom: 16px; font-size: 12px; color: var(--muted);
+    }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+    /* Layers & Cards */
+    .stack { display: flex; flex-direction: column; gap: 12px; }
+    .layer {
+      background: var(--layer-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .layer-head {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 10px; gap: 8px;
+    }
+    .layer-title {
+      font-weight: 700; font-size: 12px; text-transform: uppercase;
+      letter-spacing: 0.07em; color: var(--text-soft);
+    }
+    .layer-sub { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+
+    .nodes-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+      gap: 8px;
+    }
+
+    .api-node {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--react);
+      border-radius: 8px;
+      padding: 9px 10px;
+      cursor: pointer;
+      transition: border-color 0.12s, background 0.12s;
+      display: flex; flex-direction: column; gap: 4px;
+      text-align: left;
+    }
+    .api-node:hover { background: var(--surface-hover); border-color: var(--border-hover); }
+    @media (prefers-reduced-motion: no-preference) {
+      .api-node { transition: transform 0.12s, border-color 0.12s, background 0.12s; }
+      .api-node:hover { transform: translateY(-1px); }
+    }
+    .api-node.selected { background: var(--surface-selected); outline: 2px solid rgba(56, 189, 248, 0.7); }
+    .api-node.cat-core { border-left-color: var(--react); }
+    .api-node.cat-r19 { border-left-color: var(--r19); }
+    .api-node.cat-effect { border-left-color: var(--effect); }
+    .api-node.cat-lib { border-left-color: var(--store); }
+    .api-node.dimmed { opacity: 0.22; }
+
+    .node-name { font-weight: 700; font-size: 12px; color: var(--text); font-family: var(--mono); }
+    .node-role { font-size: 11px; color: var(--muted); line-height: 1.35; }
+    .node-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 2px; }
+    .mini-tag {
+      font-family: var(--mono); font-size: 10px;
+      padding: 1px 5px; border-radius: 4px;
+      background: var(--chip-bg); color: var(--muted);
+    }
+
+    /* Timeline View */
+    .loop-controls {
+      display: flex; align-items: center; gap: 8px; margin-bottom: 16px;
+      background: var(--surface); border: 1px solid var(--border);
+      padding: 10px 12px; border-radius: 10px; flex-wrap: wrap;
+    }
+    .btn {
+      background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 7px;
+      padding: 6px 11px; font-size: 12px; font-family: inherit;
+      cursor: pointer; font-weight: 600;
+    }
+    .btn:hover { background: var(--surface-hover); }
+    .btn.primary { background: #0284c7; border-color: #38bdf8; color: #ffffff; }
+    .btn.primary:hover { background: #0ea5e9; }
+    .btn.purple { background: #7e22ce; border-color: #a855f7; color: #ffffff; }
+
+    .pipeline-track {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px; margin-bottom: 16px;
+    }
+    .stage-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .stage-card.active {
+      border-color: var(--react);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.22);
+      background: var(--surface-selected);
+    }
+    .stage-num { font-family: var(--mono); font-size: 10px; color: var(--react-text); text-transform: uppercase; }
+    .stage-title { font-weight: 700; font-size: 14px; margin: 4px 0 6px; }
+    .stage-desc { font-size: 12px; color: var(--muted); line-height: 1.45; margin-bottom: 8px; }
+    .stage-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+    .stage-chip {
+      font-family: var(--mono); font-size: 10px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      padding: 2px 6px; border-radius: 5px; color: var(--text-soft); cursor: pointer;
+    }
+    .stage-chip:hover { border-color: var(--react); color: var(--text); }
+
+    /* Decision Guide Table in Libs View */
+    .decision-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px; margin-top: 14px;
+    }
+    .decision-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 11px;
+    }
+    .decision-card strong { display: block; color: var(--store-text); font-size: 12px; margin-bottom: 4px; }
+    .decision-card span { font-size: 11px; color: var(--muted); line-height: 1.45; display: block; }
+
+    /* Right Inspector */
+    .inspector {
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      overflow-y: auto;
+      padding: 18px;
+      display: flex; flex-direction: column; gap: 13px;
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-family: var(--mono); font-size: 10px; font-weight: 700;
+      padding: 3px 8px; border-radius: 999px;
+    }
+    .b-core { background: rgba(56,189,248,0.15); color: var(--b-core-text); border: 1px solid rgba(56,189,248,0.35); }
+    .b-r19 { background: rgba(168,85,247,0.16); color: var(--b-r19-text); border: 1px solid rgba(168,85,247,0.4); }
+    .b-effect { background: rgba(245,158,11,0.16); color: var(--b-effect-text); border: 1px solid rgba(245,158,11,0.4); }
+    .b-lib { background: rgba(34,197,94,0.15); color: var(--b-lib-text); border: 1px solid rgba(34,197,94,0.35); }
+    .b-neutral { background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); }
+
+    .insp-h2 { margin: 6px 0 4px; font-size: 18px; font-family: var(--mono); letter-spacing: -0.02em; }
+    .insp-desc { margin: 0; color: var(--text-soft); line-height: 1.55; }
+
+    .box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .box-label {
+      font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--muted); font-weight: 700; margin-bottom: 8px;
+    }
+    .flow-steps { display: flex; gap: 6px; }
+    .flow-step {
+      flex: 1; background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 7px; padding: 7px; font-size: 11px; line-height: 1.35;
+    }
+    .flow-step strong { display: block; font-size: 10px; color: var(--react-text); margin-bottom: 2px; font-family: var(--mono); }
+
+    pre.code-block {
+      color-scheme: dark;
+      margin: 0; background: #07090d; border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px;
+      font-family: var(--mono); font-size: 11px; line-height: 1.5;
+      color: #e2e8f0; overflow-x: auto; white-space: pre-wrap;
+    }
+
+    /* Interactive Playground Widgets */
+    .play-stage {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .play-log {
+      color-scheme: dark;
+      font-family: var(--mono); font-size: 11px; color: #a5f3fc;
+      background: #07090d; border: 1px dashed #334155;
+      border-radius: 6px; padding: 8px; white-space: pre-wrap;
+    }
+    .tree-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+    }
+    .comp-box {
+      background: var(--surface); color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 7px; font-family: var(--mono); font-size: 11px;
+      transition: background 0.25s, border-color 0.25s;
+    }
+    .comp-box.flash {
+      background: rgba(245, 158, 11, 0.25);
+      border-color: var(--effect);
+    }
+    .comp-box.flash-good {
+      background: rgba(34, 197, 94, 0.22);
+      border-color: var(--store);
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="home-link" href="./index.html" aria-label="Back to all visual models"><span aria-hidden="true">←</span> Home</a>
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">⚛</div>
+      <h1 class="brand-title">React Hooks &amp; State Model</h1>
+    </div>
+
+    <nav class="tabs" aria-label="Views">
+      <button type="button" id="viewHooksBtn" class="tab-btn active">React Hooks Map</button>
+      <button type="button" id="viewTimelineBtn" class="tab-btn">Render → Paint Timeline</button>
+      <button type="button" id="viewLibsBtn" class="tab-btn">State Libraries &amp; Scope</button>
+    </nav>
+
+    <label class="visually-hidden" for="searchInput">Search hooks or libraries</label>
+    <input id="searchInput" class="search-box" type="search" placeholder="Search hook or library (e.g. Zustand, Optimistic)..." />
+
+    <label class="visually-hidden" for="scopeFilter">Filter by category</label>
+    <select id="scopeFilter" class="filter-sel">
+      <option value="all">All Categories</option>
+      <option value="core">Core State &amp; Refs</option>
+      <option value="r19">React 19 &amp; Concurrency</option>
+      <option value="effect">Effects &amp; External Sync</option>
+      <option value="lib">State Libraries</option>
+    </select>
+    <button type="button" class="theme-toggle" id="themeToggle">
+      <span class="theme-opt-dark"><span aria-hidden="true">🌙</span><span>Dark</span><span class="visually-hidden"> theme</span></span>
+      <span class="theme-opt-light"><span aria-hidden="true">☀️</span><span>Light</span><span class="visually-hidden"> theme</span></span>
+    </button>
+  </header>
+
+  <div class="layout">
+    <main class="canvas-pane">
+      <!-- TAB 1: HOOKS ARCHITECTURE -->
+      <section id="hooksView">
+        <div class="legend">
+          <div class="legend-item"><span class="dot" style="background:var(--react)"></span> Core Hooks</div>
+          <div class="legend-item"><span class="dot" style="background:var(--r19)"></span> React 19 / Concurrency</div>
+          <div class="legend-item"><span class="dot" style="background:var(--effect)"></span> Side Effects &amp; DOM Timing</div>
+          <div class="legend-item" style="margin-left:auto;">Click any node for live simulation →</div>
+        </div>
+        <div id="hooksStack" class="stack"></div>
+      </section>
+
+      <!-- TAB 2: RENDER -> COMMIT -> EFFECT TIMELINE -->
+      <section id="timelineView" class="hidden">
+        <div class="loop-controls">
+          <button id="tlPlayBtn" class="btn primary">▶ Auto-Step Render</button>
+          <button id="tlStepBtn" class="btn">Next Phase →</button>
+          <button id="tlResetBtn" class="btn">Reset</button>
+          <span id="tlStatus" style="margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--muted);">
+            Phase 1 of 6
+          </span>
+        </div>
+        <div id="tlStages" class="pipeline-track"></div>
+        <div class="box">
+          <div class="box-label">Critical Mental Model for This Phase</div>
+          <div id="tlDetail" style="color:var(--text-soft);line-height:1.55;"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: STATE LIBRARIES & SCOPE -->
+      <section id="libsView" class="hidden">
+        <div class="legend">
+          <div class="legend-item"><span class="dot" style="background:var(--store)"></span> State Architecture by Ownership Scope (Not "One Tool Fits All")</div>
+        </div>
+        <div id="libsStack" class="stack"></div>
+        <div class="decision-grid">
+          <div class="decision-card">
+            <strong>Rule 1: Is it from an API / DB?</strong>
+            <span>Use <b>TanStack Query</b> (or RTK Query). Don't copy server responses into Zustand/Redux manually—caching, dedupe, and invalidation are server-state problems.</span>
+          </div>
+          <div class="decision-card">
+            <strong>Rule 2: Should a link restore it?</strong>
+            <span>Filters, search text, tabs, pagination → put it in <b>URL Search Params</b> so Back/Forward and sharing work automatically.</span>
+          </div>
+          <div class="decision-card">
+            <strong>Rule 3: High-frequency shared UI?</strong>
+            <span>Use <b>Zustand</b> (selectors) or <b>Jotai</b> (atoms) instead of React Context to avoid cascading re-renders across unrelated children.</span>
+          </div>
+          <div class="decision-card">
+            <strong>Rule 4: Complex multi-step flows?</strong>
+            <span>Checkout wizards, media players, auth handshakes → use <b>XState</b> (or `useReducer`) so impossible states cannot occur.</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- RIGHT INSPECTOR -->
+    <aside class="inspector">
+      <div>
+        <div id="inspBadges" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+        <h2 id="inspTitle" class="insp-h2">Select a Hook or Library</h2>
+        <p id="inspSummary" class="insp-desc"></p>
+      </div>
+
+      <div class="box">
+        <div class="box-label">Data Flow &amp; Timing</div>
+        <div id="inspFlow" class="flow-steps"></div>
+      </div>
+
+      <div class="box">
+        <div class="box-label">Common Pitfall / When NOT to Use</div>
+        <div id="inspPitfall" style="font-size:12px;color:var(--danger-text);line-height:1.45;"></div>
+      </div>
+
+      <div class="box">
+        <div class="box-label">Idiomatic Pattern</div>
+        <pre id="inspCode" class="code-block"></pre>
+      </div>
+
+      <div class="box">
+        <div class="box-label">Interactive Visual Playground</div>
+        <div id="livePlayground" class="play-stage"></div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const HOOK_LAYERS = [
+      {
+        id: "state",
+        title: "1. Component State & Deterministic Transitions",
+        sub: "Triggers re-renders • Batched automatically"
+      },
+      {
+        id: "r19",
+        title: "2. React 19 Async Actions & Concurrent Scheduling",
+        sub: "Interruptible renders, Suspense & optimistic rollback"
+      },
+      {
+        id: "effects",
+        title: "3. Effects, Refs & External Store Sync",
+        sub: "Escape hatches to DOM, timers & third-party stores"
+      },
+      {
+        id: "memo",
+        title: "4. Identity, Memoization & React Compiler",
+        sub: "Skipping redundant work & stable identities"
+      }
+    ];
+
+    const LIB_LAYERS = [
+      {
+        id: "server",
+        title: "1. Server / Async Cache State",
+        sub: "Remote source of truth • Stale-while-revalidate"
+      },
+      {
+        id: "client-global",
+        title: "2. Client Global & Atomic Stores",
+        sub: "Fine-grained subscriptions outside React's tree"
+      },
+      {
+        id: "machines-url",
+        title: "3. State Machines, Built-in Context & URL State",
+        sub: "Explicit transitions, DI & shareable navigation state"
+      }
+    ];
+
+    const ITEMS = [
+      // HOOKS LAYER 1
+      {
+        id: "useState",
+        view: "hooks", layer: "state", cat: "core",
+        name: "useState",
+        phase: "Render Phase",
+        role: "Local reactive state + automatic batching",
+        tags: ["Re-renders", "Batched"],
+        desc: "Stores a value across renders. Calling setState schedules a re-render and batches multiple updates together—even inside setTimeout or fetch callbacks.",
+        flow: ["Call setCount(c => c + 1)", "React queues update", "Component re-renders once"],
+        pitfall: "Never mutate objects/arrays in place (arr.push), and don't duplicate props/derived values into state—compute them directly during render.",
+        code: `const [count, setCount] = useState(0);\n// Functional update avoids stale closures:\nsetCount(prev => prev + 1);`,
+        playground: (root) => {
+          let renders = 1, state = 0, refVal = 0;
+          root.innerHTML = `
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn primary" id="p-st">setState(+1)</button>
+              <button class="btn" id="p-batch">Batch 3× setState</button>
+              <button class="btn" id="p-ref">ref.current++ (no render)</button>
+            </div>
+            <div class="play-log" id="p-log"></div>`;
+          const log = () => {
+            root.querySelector("#p-log").textContent =
+              `Render count: ${renders}\nuseState value: ${state}\nuseRef.current: ${refVal} (syncs visually only on next render!)`;
+          };
+          root.querySelector("#p-st").onclick = () => { state++; renders++; log(); };
+          root.querySelector("#p-batch").onclick = () => { state += 3; renders++; log(); };
+          root.querySelector("#p-ref").onclick = () => {
+            refVal++;
+            root.querySelector("#p-log").textContent += `\n(ref mutated silently to ${refVal} — NO re-render triggered)`;
+          };
+          log();
+        }
+      },
+      {
+        id: "useReducer",
+        view: "hooks", layer: "state", cat: "core",
+        name: "useReducer",
+        phase: "Render Phase",
+        role: "Predictable action-driven state transitions",
+        tags: ["State Machine", "Pure"],
+        desc: "Centralizes multi-field state updates into a pure reducer(state, action) function. Great when the next state depends on complex rules or previous state.",
+        flow: ["dispatch({ type })", "Pure reducer runs", "New state triggers render"],
+        pitfall: "Reducers must remain pure—never perform fetch() or random mutations inside the reducer function.",
+        code: `const [state, dispatch] = useReducer(reducer, { step: "idle" });\ndispatch({ type: "SUBMIT" });`,
+        playground: (root) => {
+          let step = "idle", attempts = 0;
+          root.innerHTML = `
+            <div style="display:flex;gap:6px;">
+              <button class="btn primary" id="r-go">dispatch(SUBMIT)</button>
+              <button class="btn" id="r-ok">dispatch(SUCCEED)</button>
+              <button class="btn" id="r-rst">dispatch(RESET)</button>
+            </div>
+            <div class="play-log" id="r-log"></div>`;
+          const draw = (act) => {
+            root.querySelector("#r-log").textContent = `Last Action: ${act}\nState: { step: "${step}", attempts: ${attempts} }`;
+          };
+          root.querySelector("#r-go").onclick = () => { step = "submitting"; attempts++; draw("SUBMIT"); };
+          root.querySelector("#r-ok").onclick = () => { if (step === "submitting") step = "done"; draw("SUCCEED"); };
+          root.querySelector("#r-rst").onclick = () => { step = "idle"; draw("RESET"); };
+          draw("INIT");
+        }
+      },
+
+      // HOOKS LAYER 2 (React 19 & Concurrency)
+      {
+        id: "useOptimistic",
+        view: "hooks", layer: "r19", cat: "r19",
+        name: "useOptimistic",
+        phase: "React 19 • Render",
+        role: "Instant speculative UI with auto-rollback",
+        tags: ["React 19", "UX"],
+        desc: "Displays an optimistic value immediately while an async Action is running. Once the server action settles, React automatically discards the temporary state and shows true state (or rolls back on failure).",
+        flow: ["addOptimistic(val)", "UI renders instantly", "Action settles → true state"],
+        pitfall: "Only call addOptimistic inside a Transition or Form Action; otherwise React warns.",
+        code: `const [optLikes, addOpt] = useOptimistic(likes, (s, d) => s + d);\nasync function onLike() {\n  addOpt(1);\n  await saveLikeToServer();\n}`,
+        playground: (root) => {
+          let trueLikes = 10, optLikes = 10, pending = false, failMode = false;
+          root.innerHTML = `
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <button class="btn purple" id="opt-btn">♥ Like (10)</button>
+              <label style="font-size:11px;color:var(--text-soft);display:flex;align-items:center;gap:4px;">
+                <input type="checkbox" id="opt-fail"> Simulate Server Error
+              </label>
+            </div>
+            <div class="play-log" id="opt-log">Committed server likes: 10</div>`;
+          const btn = root.querySelector("#opt-btn");
+          const log = root.querySelector("#opt-log");
+          root.querySelector("#opt-fail").onchange = (e) => { failMode = e.target.checked; };
+          btn.onclick = () => {
+            if (pending) return;
+            pending = true;
+            optLikes = trueLikes + 1;
+            btn.textContent = `♥ Like (${optLikes}) ⏳`;
+            log.textContent = `Optimistic UI updated immediately to ${optLikes} while request is in flight...`;
+            setTimeout(() => {
+              pending = false;
+              if (failMode) {
+                optLikes = trueLikes;
+                btn.textContent = `♥ Like (${trueLikes})`;
+                log.textContent = `Server failed (500)! React automatically rolled UI back to ${trueLikes}.`;
+              } else {
+                trueLikes += 1;
+                optLikes = trueLikes;
+                btn.textContent = `♥ Like (${trueLikes})`;
+                log.textContent = `Server confirmed! Committed state is now ${trueLikes}.`;
+              }
+            }, 1100);
+          };
+        }
+      },
+      {
+        id: "useActionState",
+        view: "hooks", layer: "r19", cat: "r19",
+        name: "useActionState & useFormStatus",
+        phase: "React 19 • Actions",
+        role: "Async form state, pending flag & child status",
+        tags: ["React 19", "Forms"],
+        desc: "useActionState wraps an async form action and manages [state, formAction, isPending] automatically. Child buttons read pending status via useFormStatus() without prop drilling.",
+        flow: ["<form action={formAction}>", "isPending = true", "Resolves → updates state"],
+        pitfall: "useFormStatus() must be called inside a component rendered *inside* the <form>, not the component rendering the <form>.",
+        code: `const [error, submitAction, isPending] = useActionState(async (prev, fd) => {\n  return await saveName(fd.get("name"));\n}, null);`,
+        playground: (root) => {
+          root.innerHTML = `
+            <div style="display:flex;gap:6px;">
+              <input id="as-in" aria-label="Username" placeholder="Enter username..." style="flex:1;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:5px 8px;">
+              <button class="btn purple" id="as-go">Submit Action</button>
+            </div>
+            <div class="play-log" id="as-log">isPending: false | state: null</div>`;
+          root.querySelector("#as-go").onclick = () => {
+            const val = root.querySelector("#as-in").value.trim();
+            const btn = root.querySelector("#as-go");
+            const log = root.querySelector("#as-log");
+            btn.disabled = true; btn.textContent = "Saving...";
+            log.textContent = "useFormStatus().pending = true | isPending = true";
+            setTimeout(() => {
+              btn.disabled = false; btn.textContent = "Submit Action";
+              log.textContent = val
+                ? `isPending: false | state: { ok: true, saved: "${val}" }`
+                : `isPending: false | state: { error: "Name required" }`;
+            }, 900);
+          };
+        }
+      },
+      {
+        id: "useTransition",
+        view: "hooks", layer: "r19", cat: "r19",
+        name: "useTransition & useDeferredValue",
+        phase: "Concurrent Render",
+        role: "Keep typing smooth during heavy UI updates",
+        tags: ["Concurrency", "INP"],
+        desc: "Splits urgent updates (typing in an input) from non-urgent updates (filtering 5,000 rows). React can interrupt the background render if the user keeps typing.",
+        flow: ["Urgent input updates immediately", "Transition yields to browser", "Heavy list commits when ready"],
+        pitfall: "Don't wrap controlled <input> value updates themselves inside startTransition—only wrap the heavy downstream state.",
+        code: `const [isPending, startTransition] = useTransition();\nstartTransition(() => setFilterQuery(nextValue));`,
+        playground: (root) => {
+          root.innerHTML = `
+            <input id="tr-in" aria-label="Filter items" placeholder="Type fast to see urgent vs deferred..." style="width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:6px 8px;">
+            <div class="play-log" id="tr-log">Urgent input: ""\nDeferred list filter: "" (isPending: false)</div>`;
+          let timer = null;
+          root.querySelector("#tr-in").oninput = (e) => {
+            const v = e.target.value;
+            const log = root.querySelector("#tr-log");
+            log.textContent = `Urgent input: "${v}" (0ms — instant!)\nDeferred list filter: updating... (isPending: true)`;
+            clearTimeout(timer);
+            timer = setTimeout(() => {
+              log.textContent = `Urgent input: "${v}"\nDeferred list filter: "${v}" (isPending: false — heavy tree committed)`;
+            }, 450);
+          };
+        }
+      },
+      {
+        id: "useHook",
+        view: "hooks", layer: "r19", cat: "r19",
+        name: "use(promise | Context)",
+        phase: "React 19 • Render",
+        role: "Unwrap promises & read context conditionally",
+        tags: ["React 19", "Suspense"],
+        desc: "Unlike other hooks, use() can be called inside if-statements and loops. Passing a Promise suspends the component until it resolves (caught by nearest <Suspense>).",
+        flow: ["Pass cached Promise to use()", "Throws suspense signal if pending", "Renders resolved value"],
+        pitfall: "Do not create a new Promise inside render (use(fetch(...)))—pass a memoized/cached promise from a loader or server component.",
+        code: `function Profile({ userPromise }) {\n  const user = use(userPromise); // Suspends until resolved\n  return <h3>{user.name}</h3>;\n}`,
+        playground: (root) => {
+          root.innerHTML = `<button class="btn purple" id="u-go">Simulate Suspense + use(promise)</button><div class="play-log" id="u-log">Idle</div>`;
+          root.querySelector("#u-go").onclick = () => {
+            const log = root.querySelector("#u-log");
+            log.textContent = "⏳ <Suspense fallback={<Spinner/>}> active while promise is pending...";
+            setTimeout(() => {
+              log.textContent = "✅ Promise resolved! use(promise) returned { name: 'Ada Lovelace' }";
+            }, 900);
+          };
+        }
+      },
+
+      // HOOKS LAYER 3 (Effects & Refs)
+      {
+        id: "useEffect",
+        view: "hooks", layer: "effects", cat: "effect",
+        name: "useEffect",
+        phase: "Post-Paint (Async)",
+        role: "Sync component with external systems after paint",
+        tags: ["Post-Paint", "Cleanup"],
+        desc: "Runs *after* the browser has painted pixels to screen, so it doesn't block visual updates. Always return a cleanup function for timers, sockets, and listeners.",
+        flow: ["Paint completes", "Previous cleanup() runs", "New effect() runs"],
+        pitfall: "The #1 React mistake: using useEffect to compute derived state or chain state updates instead of computing during render or inside event handlers.",
+        code: `useEffect(() => {\n  const sub = api.subscribe(id);\n  return () => sub.unsubscribe();\n}, [id]);`,
+        playground: (root) => {
+          root.innerHTML = `<button class="btn" id="ef-go">Simulate Dependency Change [id: 1 → 2]</button><div class="play-log" id="ef-log">Mounted id=1</div>`;
+          let id = 1;
+          root.querySelector("#ef-go").onclick = () => {
+            const old = id; id++;
+            root.querySelector("#ef-log").textContent =
+              `1. Render id=${id}\n2. DOM Commit & Browser Paint\n3. Cleanup runs for old id=${old}\n4. Effect runs for new id=${id}`;
+          };
+        }
+      },
+      {
+        id: "useLayoutEffect",
+        view: "hooks", layer: "effects", cat: "effect",
+        name: "useLayoutEffect",
+        phase: "Pre-Paint (Sync)",
+        role: "Measure/adjust DOM synchronously before paint",
+        tags: ["Pre-Paint", "No Flicker"],
+        desc: "Fires synchronously after DOM mutations but *before* the browser paints. Use it for reading element dimensions (tooltip placement) so users never see a 1-frame jump.",
+        flow: ["DOM committed", "useLayoutEffect measures & shifts", "Browser paints final position"],
+        pitfall: "Blocks visual painting while executing—keep it fast, and prefer CSS Anchor Positioning when possible.",
+        code: `useLayoutEffect(() => {\n  const { height } = ref.current.getBoundingClientRect();\n  setPos(height);\n}, []);`,
+        playground: (root) => {
+          root.innerHTML = `
+            <div style="display:flex;gap:6px;">
+              <button class="btn" id="le-bad">Simulate useEffect (Flicker)</button>
+              <button class="btn primary" id="le-good">Simulate useLayoutEffect (Clean)</button>
+            </div>
+            <div style="position:relative;height:46px;background:#090b10;border-radius:6px;border:1px solid #334155;overflow:hidden;">
+              <div id="le-box" style="position:absolute;left:8px;top:8px;padding:4px 8px;background:#38bdf8;color:#05080f;font-weight:700;border-radius:4px;font-size:11px;">Tooltip</div>
+            </div>
+            <div class="play-log" id="le-log">Compare pre-paint vs post-paint placement.</div>`;
+          const box = root.querySelector("#le-box");
+          const log = root.querySelector("#le-log");
+          root.querySelector("#le-bad").onclick = () => {
+            box.style.left = "8px";
+            log.textContent = "Frame 1 painted at x=8px (user sees jump!)...";
+            setTimeout(() => { box.style.left = "170px"; log.textContent += "\nFrame 2 moved to x=170px after paint."; }, 220);
+          };
+          root.querySelector("#le-good").onclick = () => {
+            box.style.left = "170px";
+            log.textContent = "Measured & positioned at x=170px BEFORE paint — zero flicker!";
+          };
+        }
+      },
+      {
+        id: "useSyncExternalStore",
+        view: "hooks", layer: "effects", cat: "effect",
+        name: "useSyncExternalStore",
+        phase: "Render + Subscribe",
+        role: "Tearing-safe hook for external stores & browser APIs",
+        tags: ["Zustand Core", "No Tearing"],
+        desc: "The official bridge between React's concurrent renderer and mutable external stores (Redux, Zustand, window.matchMedia). Guarantees UI never shows torn/inconsistent snapshots.",
+        flow: ["subscribe(listener)", "getSnapshot() on render", "Re-renders if Object.is differs"],
+        pitfall: "getSnapshot() MUST return a cached/immutable reference if data hasn't changed—returning a fresh {} every call causes an infinite loop.",
+        code: `const online = useSyncExternalStore(\n  cb => { window.addEventListener("online", cb); return () => window.removeEventListener("online", cb); },\n  () => navigator.onLine\n);`,
+        playground: (root) => {
+          root.innerHTML = `<div class="play-log">Live navigator.onLine snapshot: ${navigator.onLine}\nwindow.innerWidth snapshot: ${window.innerWidth}px</div>`;
+        }
+      },
+
+      // HOOKS LAYER 4 (Memoization & Compiler)
+      {
+        id: "memo-compiler",
+        view: "hooks", layer: "memo", cat: "core",
+        name: "useMemo / useCallback & React Compiler",
+        phase: "Render Phase",
+        role: "Cache values/functions & auto-memoization",
+        tags: ["Performance", "Compiler"],
+        desc: "useMemo caches expensive computations; useCallback stabilizes function references passed to memoized children or effect deps. With React Compiler (v1.0+), React automatically memoizes components and hooks at build time.",
+        flow: ["Check dependency array", "Same deps → return cached ref", "Compiler automates this"],
+        pitfall: "Don't sprinkle useMemo on cheap arithmetic—memoization itself has memory and dependency-comparison overhead.",
+        code: `// Manual (or auto-generated by React Compiler):\nconst sorted = useMemo(() => items.toSorted(byDate), [items]);`,
+        playground: (root) => {
+          let cacheHits = 0, runs = 0, dep = "A";
+          root.innerHTML = `
+            <div style="display:flex;gap:6px;">
+              <button class="btn" id="m-same">Re-render (same dep "A")</button>
+              <button class="btn primary" id="m-chg">Change dep ("A" ↔ "B")</button>
+            </div>
+            <div class="play-log" id="m-log"></div>`;
+          const draw = (msg) => {
+            root.querySelector("#m-log").textContent = `${msg}\nExpensive sort executions: ${runs} | Cache hits: ${cacheHits}`;
+          };
+          root.querySelector("#m-same").onclick = () => { cacheHits++; draw(`Deps ["${dep}"] unchanged → returned cached ref.`); };
+          root.querySelector("#m-chg").onclick = () => { dep = dep === "A" ? "B" : "A"; runs++; draw(`Dep changed to ["${dep}"] → recomputed.`); };
+          runs = 1; draw("Initial render computed.");
+        }
+      },
+
+      // STATE LIBRARIES (TAB 3)
+      {
+        id: "tanstack-query",
+        view: "libs", layer: "server", cat: "lib",
+        name: "TanStack Query",
+        phase: "Server State Cache",
+        role: "Async caching, dedupe & background revalidation",
+        tags: ["Server Cache", "SWR"],
+        desc: "Manages remote data lifecycle: deduplicates concurrent requests by queryKey, serves cached data instantly while stale, refetches in background, and garbage-collects inactive queries.",
+        flow: ["useQuery(['todos'])", "Serve cache if fresh/stale", "Background fetch updates UI"],
+        pitfall: "Don't copy useQuery data into Redux/Zustand with useEffect—treat useQuery itself as your reactive store.",
+        code: `const { data, isFetching } = useQuery({\n  queryKey: ["user", id],\n  queryFn: () => fetchUser(id),\n  staleTime: 60_000\n});`,
+        playground: (root) => {
+          let status = "fresh", age = 0;
+          root.innerHTML = `
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn primary" id="tq-stale">Age Cache (make stale)</button>
+              <button class="btn" id="tq-mount">Mount New Observer</button>
+              <button class="btn" id="tq-inv">invalidateQueries()</button>
+            </div>
+            <div class="play-log" id="tq-log"></div>`;
+          const log = (msg) => {
+            root.querySelector("#tq-log").textContent = `Cache Status: [${status.toUpperCase()}]\n${msg}`;
+          };
+          root.querySelector("#tq-stale").onclick = () => { status = "stale"; log("staleTime elapsed. Cached data still shown immediately, marked stale."); };
+          root.querySelector("#tq-mount").onclick = () => {
+            if (status === "fresh") log("Cache HIT (fresh) — 0 network requests fired!");
+            else log("Cache HIT (stale) — UI rendered instantly + background refetch fired!");
+          };
+          root.querySelector("#tq-inv").onclick = () => {
+            status = "fetching"; log("Invalidated! Refetching active queries...");
+            setTimeout(() => { status = "fresh"; log("Refetch resolved → cache is FRESH again."); }, 700);
+          };
+          log("Initial fetch complete (staleTime: 60s).");
+        }
+      },
+      {
+        id: "zustand",
+        view: "libs", layer: "client-global", cat: "lib",
+        name: "Zustand",
+        phase: "External Store",
+        role: "Minimal store with surgical selector subscriptions",
+        tags: ["Zero-Provider", "Selectors"],
+        desc: "Creates a lightweight external store powered by useSyncExternalStore. Components pass a selector (s => s.cartCount) so unrelated state changes never re-render them.",
+        flow: ["set({ cart: +1 })", "Selectors diff slices", "Only matching subscribers render"],
+        pitfall: "Avoid selecting the whole store `const state = useStore()`—always pick specific slices `useStore(s => s.count)`.",
+        code: `const useStore = create((set) => ({\n  cart: 0,\n  add: () => set(s => ({ cart: s.cart + 1 }))\n}));\nconst cart = useStore(s => s.cart);`,
+        playground: renderTreeComparisonPlayground("Zustand Selector", false)
+      },
+      {
+        id: "jotai",
+        view: "libs", layer: "client-global", cat: "lib",
+        name: "Jotai",
+        phase: "Atomic Graph",
+        role: "Bottom-up atoms & derived reactive dependency graph",
+        tags: ["Atoms", "Fine-grained"],
+        desc: "Models state as independent atoms and derived computed atoms (like signals/Recoil). Updating one atom only notifies components subscribed to that atom or its dependents.",
+        flow: ["Write countAtom", "Derived doubleAtom updates", "Only atom readers render"],
+        pitfall: "Creating atoms dynamically inside render without useMemo breaks identity—declare atoms at module scope.",
+        code: `const priceAtom = atom(10);\nconst totalAtom = atom((get) => get(priceAtom) * 1.2);\nconst [total] = useAtom(totalAtom);`,
+        playground: renderTreeComparisonPlayground("Jotai Atom", false)
+      },
+      {
+        id: "redux-toolkit",
+        view: "libs", layer: "client-global", cat: "lib",
+        name: "Redux Toolkit (RTK)",
+        phase: "Flux Store",
+        role: "Structured slices, Immer mutations & DevTools trace",
+        tags: ["Enterprise", "Middleware"],
+        desc: "Standardized Redux with createSlice (using Immer so 'mutating' syntax produces immutable updates), async thunks, middleware, and full time-travel debugging.",
+        flow: ["dispatch(slice.actions.add())", "Middleware & Immer slice run", "useSelector diffs & renders"],
+        pitfall: "Overkill for small apps or simple server-fetching if you don't need strict action audit trails or RTK Query.",
+        code: `const cartSlice = createSlice({\n  name: "cart",\n  initialState: { items: 0 },\n  reducers: { add: (s) => { s.items += 1; } }\n});`,
+        playground: renderTreeComparisonPlayground("RTK useSelector", false)
+      },
+      {
+        id: "xstate",
+        view: "libs", layer: "machines-url", cat: "lib",
+        name: "XState (State Machines)",
+        phase: "Actor / FSM",
+        role: "Explicit states, guards & impossible-state prevention",
+        tags: ["Workflows", "Actors"],
+        desc: "Models complex workflows as finite statecharts. Events only trigger transitions valid in the current state—eliminating boolean flag soup (isLoading && isError && isDone).",
+        flow: ["send({ type: 'PAY' })", "Machine checks current state", "Transitions or safely ignores"],
+        pitfall: "Don't use full statecharts for trivial toggles—reserve them for multi-step flows, sockets, auth, or animations.",
+        code: `createMachine({\n  initial: "cart",\n  states: {\n    cart: { on: { CHECKOUT: "paying" } },\n    paying: { on: { SUCCESS: "confirmed" } }\n  }\n});`,
+        playground: (root) => {
+          const transitions = {
+            cart: { CHECKOUT: "paying" },
+            paying: { SUCCESS: "confirmed", FAIL: "cart" },
+            confirmed: { RESET: "cart" }
+          };
+          let curr = "cart";
+          root.innerHTML = `
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <button class="btn primary" data-ev="CHECKOUT">CHECKOUT</button>
+              <button class="btn" data-ev="SUCCESS">SUCCESS</button>
+              <button class="btn" data-ev="FAIL">FAIL</button>
+              <button class="btn" data-ev="RESET">RESET</button>
+            </div>
+            <div class="play-log" id="xs-log"></div>`;
+          const update = (msg) => {
+            root.querySelector("#xs-log").textContent = `Current State: [${curr.toUpperCase()}]\n${msg}`;
+          };
+          root.querySelectorAll("button[data-ev]").forEach((b) => {
+            b.onclick = () => {
+              const ev = b.dataset.ev;
+              const next = transitions[curr]?.[ev];
+              if (next) {
+                const prev = curr; curr = next;
+                update(`Transitioned: ${prev} --(${ev})--> ${curr}`);
+              } else {
+                update(`Ignored "${ev}" — invalid in state "${curr}"! (Impossible state prevented)`);
+              }
+            };
+          });
+          update("Try clicking SUCCESS before CHECKOUT to see guard behavior.");
+        }
+      },
+      {
+        id: "context-url",
+        view: "libs", layer: "machines-url", cat: "lib",
+        name: "React Context + URL Search Params",
+        phase: "Tree DI / Router",
+        role: "Low-frequency DI (Theme/Auth) & shareable URL state",
+        tags: ["Built-in", "Shareable"],
+        desc: "Context passes dependencies down the tree without prop drilling—but re-renders every consumer when the value object changes. URL Search Params (?tab=billing&page=2) handle shareable navigation state.",
+        flow: ["Context value changes", "ALL useContext consumers render", "URL params survive refresh"],
+        pitfall: "Putting fast-changing state (mouse coords, form keystrokes, whole app store) into one Context causes severe tree-wide re-renders.",
+        code: `const [params, setParams] = useSearchParams();\n// Context is ideal for low-frequency Theme / Locale / Auth:`,
+        playground: renderTreeComparisonPlayground("Naive Context (No Selectors)", true)
+      }
+    ];
+
+    function renderTreeComparisonPlayground(label, isNaiveContext) {
+      return (root) => {
+        let cart = 0, theme = "dark";
+        let counts = { header: 1, sidebar: 1, badge: 1, toggle: 1 };
+        root.innerHTML = `
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn primary" id="tc-cart">Update Cart (+1)</button>
+            <button class="btn" id="tc-theme">Toggle Theme</button>
+          </div>
+          <div class="tree-grid">
+            <div class="comp-box" id="c-header">&lt;Header /&gt;<br>renders: 1</div>
+            <div class="comp-box" id="c-sidebar">&lt;Sidebar /&gt;<br>renders: 1</div>
+            <div class="comp-box" id="c-badge">&lt;CartBadge /&gt;<br>cart: 0 | renders: 1</div>
+            <div class="comp-box" id="c-toggle">&lt;ThemeToggle /&gt;<br>theme: dark | renders: 1</div>
+          </div>
+          <div class="play-log" id="tc-log">${label}: Click "Update Cart" to watch which components re-render.</div>`;
+
+        const flash = (id, good) => {
+          const el = root.querySelector("#" + id);
+          el.classList.remove("flash", "flash-good");
+          void el.offsetWidth;
+          el.classList.add(good ? "flash-good" : "flash");
+        };
+        const redraw = (msg) => {
+          root.querySelector("#c-header").innerHTML = `&lt;Header /&gt;<br>renders: ${counts.header}`;
+          root.querySelector("#c-sidebar").innerHTML = `&lt;Sidebar /&gt;<br>renders: ${counts.sidebar}`;
+          root.querySelector("#c-badge").innerHTML = `&lt;CartBadge /&gt;<br>cart: ${cart} | renders: ${counts.badge}`;
+          root.querySelector("#c-toggle").innerHTML = `&lt;ThemeToggle /&gt;<br>theme: ${theme} | renders: ${counts.toggle}`;
+          root.querySelector("#tc-log").textContent = msg;
+        };
+
+        root.querySelector("#tc-cart").onclick = () => {
+          cart++;
+          if (isNaiveContext) {
+            counts.header++; counts.sidebar++; counts.badge++; counts.toggle++;
+            ["c-header", "c-sidebar", "c-badge", "c-toggle"].forEach(id => flash(id, false));
+            redraw("Naive Context: ALL 4 consumers re-rendered even though only CartBadge uses cart!");
+          } else {
+            counts.badge++;
+            flash("c-badge", true);
+            redraw(`${label}: ONLY <CartBadge /> re-rendered! Other 3 components stayed idle.`);
+          }
+        };
+        root.querySelector("#tc-theme").onclick = () => {
+          theme = theme === "dark" ? "light" : "dark";
+          if (isNaiveContext) {
+            counts.header++; counts.sidebar++; counts.badge++; counts.toggle++;
+            ["c-header", "c-sidebar", "c-badge", "c-toggle"].forEach(id => flash(id, false));
+            redraw("Naive Context: ALL 4 consumers re-rendered on theme change!");
+          } else {
+            counts.toggle++;
+            flash("c-toggle", true);
+            redraw(`${label}: ONLY <ThemeToggle /> re-rendered!`);
+          }
+        };
+      };
+    }
+
+    const TIMELINE_STAGES = [
+      {
+        num: "Phase 01",
+        title: "Event / Action Trigger",
+        desc: "User clicks a button, form submits, or external store (Zustand/Query) emits a change.",
+        chips: ["useState", "useReducer", "useActionState", "zustand"],
+        why: "State updates inside event handlers and async callbacks are automatically batched by React—so calling setA() and setB() triggers only ONE render."
+      },
+      {
+        num: "Phase 02",
+        title: "Render Phase (Pure JS)",
+        desc: "React calls component functions, runs useMemo/use(promise), and diffs the new Virtual DOM tree. Can pause/restart in Concurrent Mode.",
+        chips: ["useTransition", "useHook", "memo-compiler", "useSyncExternalStore"],
+        why: "Because Render can run multiple times or be aborted in Concurrent Mode, components MUST stay pure—never mutate DOM or fire network calls directly in render."
+      },
+      {
+        num: "Phase 03",
+        title: "Commit Phase (Sync DOM Write)",
+        desc: "React applies minimal changes to the real DOM and sets ref.current to the updated DOM nodes.",
+        chips: ["useState", "useOptimistic"],
+        why: "The DOM is now updated in memory, but the browser has NOT painted the pixels to your monitor yet."
+      },
+      {
+        num: "Phase 04",
+        title: "Pre-Paint (useLayoutEffect)",
+        desc: "Runs synchronously right after DOM Commit and before Paint. Ideal for measuring layout & fixing tooltip coordinates.",
+        chips: ["useLayoutEffect"],
+        why: "Changes made inside useLayoutEffect are painted in the *same* frame—preventing any visual flash or jump."
+      },
+      {
+        num: "Phase 05",
+        title: "Browser Paint",
+        desc: "Browser rasterizes & composites pixels onto the screen. User sees the updated UI.",
+        chips: ["useTransition"],
+        why: "Everything before Paint delays when the user sees the frame. Keep Render + useLayoutEffect under ~16ms."
+      },
+      {
+        num: "Phase 06",
+        title: "Post-Paint (useEffect)",
+        desc: "Runs asynchronously after Paint. Old cleanups run first, then new effects attach subscriptions/timers.",
+        chips: ["useEffect", "tanstack-query"],
+        why: "Because Paint already happened, useEffect never delays initial visual feedback—making it safe for subscriptions, analytics, and sync."
+      }
+    ];
+
+    let selectedId = "useOptimistic";
+    let tlIndex = 0;
+    let tlTimer = null;
+
+    const hooksView = document.getElementById("hooksView");
+    const timelineView = document.getElementById("timelineView");
+    const libsView = document.getElementById("libsView");
+    const searchInput = document.getElementById("searchInput");
+    const scopeFilter = document.getElementById("scopeFilter");
+
+    function matches(item) {
+      const q = searchInput.value.trim().toLowerCase();
+      const f = scopeFilter.value;
+      const hitQ = !q || item.name.toLowerCase().includes(q) || item.role.toLowerCase().includes(q) || item.tags.some(t => t.toLowerCase().includes(q));
+      const hitF = f === "all" || item.cat === f;
+      return hitQ && hitF;
+    }
+
+    function renderGroup(containerId, layers, viewKey) {
+      const container = document.getElementById(containerId);
+      container.replaceChildren();
+      layers.forEach((layer) => {
+        const box = document.createElement("div");
+        box.className = "layer";
+        box.innerHTML = `
+          <div class="layer-head">
+            <div class="layer-title">${layer.title}</div>
+            <div class="layer-sub">${layer.sub}</div>
+          </div>
+          <div class="nodes-grid"></div>
+        `;
+        const grid = box.querySelector(".nodes-grid");
+        ITEMS.filter(i => i.view === viewKey && i.layer === layer.id).forEach((item) => {
+          const btn = document.createElement("button");
+          btn.className = `api-node cat-${item.cat} ${item.id === selectedId ? "selected" : ""} ${matches(item) ? "" : "dimmed"}`;
+          btn.innerHTML = `
+            <div class="node-name">${item.name}</div>
+            <div class="node-role">${item.role}</div>
+            <div class="node-tags">${item.tags.map(t => `<span class="mini-tag">${t}</span>`).join("")}</div>
+          `;
+          btn.onclick = () => selectItem(item.id);
+          grid.appendChild(btn);
+        });
+        container.appendChild(box);
+      });
+    }
+
+    function renderTimeline() {
+      const wrap = document.getElementById("tlStages");
+      wrap.replaceChildren();
+      TIMELINE_STAGES.forEach((st, idx) => {
+        const card = document.createElement("div");
+        card.className = `stage-card ${idx === tlIndex ? "active" : ""}`;
+        card.innerHTML = `
+          <div class="stage-num">${st.num}</div>
+          <div class="stage-title">${st.title}</div>
+          <div class="stage-desc">${st.desc}</div>
+          <div class="stage-chips"></div>
+        `;
+        const chips = card.querySelector(".stage-chips");
+        st.chips.forEach((cid) => {
+          const item = ITEMS.find(x => x.id === cid);
+          if (!item) return;
+          const chip = document.createElement("span");
+          chip.className = "stage-chip";
+          chip.textContent = item.name;
+          chip.onclick = (e) => { e.stopPropagation(); selectItem(item.id); };
+          chips.appendChild(chip);
+        });
+        card.onclick = () => { tlIndex = idx; renderTimeline(); };
+        wrap.appendChild(card);
+      });
+      const act = TIMELINE_STAGES[tlIndex];
+      document.getElementById("tlStatus").textContent = `${act.num} of 06 — ${act.title}`;
+      document.getElementById("tlDetail").textContent = act.why;
+    }
+
+    function selectItem(id) {
+      selectedId = id;
+      const item = ITEMS.find(x => x.id === id);
+      if (!item) return;
+
+      document.getElementById("inspBadges").innerHTML = `
+        <span class="badge b-${item.cat}">${item.phase}</span>
+        ${item.tags.map(t => `<span class="badge b-neutral">${t}</span>`).join("")}
+      `;
+      document.getElementById("inspTitle").textContent = item.name;
+      document.getElementById("inspSummary").textContent = item.desc;
+      document.getElementById("inspFlow").innerHTML = item.flow.map((s, i) => `
+        <div class="flow-step"><strong>STEP ${i + 1}</strong>${s}</div>
+      `).join("");
+      document.getElementById("inspPitfall").textContent = item.pitfall;
+      document.getElementById("inspCode").textContent = item.code;
+
+      const playRoot = document.getElementById("livePlayground");
+      playRoot.replaceChildren();
+      item.playground(playRoot);
+
+      renderGroup("hooksStack", HOOK_LAYERS, "hooks");
+      renderGroup("libsStack", LIB_LAYERS, "libs");
+    }
+
+    function setTab(tab) {
+      [hooksView, timelineView, libsView].forEach(el => el.classList.add("hidden"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      if (tab === "hooks") {
+        hooksView.classList.remove("hidden");
+        document.getElementById("viewHooksBtn").classList.add("active");
+      } else if (tab === "timeline") {
+        timelineView.classList.remove("hidden");
+        document.getElementById("viewTimelineBtn").classList.add("active");
+      } else {
+        libsView.classList.remove("hidden");
+        document.getElementById("viewLibsBtn").classList.add("active");
+      }
+    }
+
+    document.getElementById("viewHooksBtn").onclick = () => setTab("hooks");
+    document.getElementById("viewTimelineBtn").onclick = () => setTab("timeline");
+    document.getElementById("viewLibsBtn").onclick = () => {
+      setTab("libs");
+      if (ITEMS.find(x => x.id === selectedId)?.view !== "libs") selectItem("zustand");
+    };
+
+    document.getElementById("tlStepBtn").onclick = () => { tlIndex = (tlIndex + 1) % TIMELINE_STAGES.length; renderTimeline(); };
+    document.getElementById("tlResetBtn").onclick = () => {
+      clearInterval(tlTimer); tlTimer = null;
+      document.getElementById("tlPlayBtn").textContent = "▶ Auto-Step Render";
+      tlIndex = 0; renderTimeline();
+    };
+    document.getElementById("tlPlayBtn").onclick = (e) => {
+      if (tlTimer) {
+        clearInterval(tlTimer); tlTimer = null;
+        e.target.textContent = "▶ Auto-Step Render";
+      } else {
+        e.target.textContent = "⏸ Pause";
+        tlTimer = setInterval(() => { tlIndex = (tlIndex + 1) % TIMELINE_STAGES.length; renderTimeline(); }, 2000);
+      }
+    };
+
+    [searchInput, scopeFilter].forEach(el => el.addEventListener("input", () => {
+      renderGroup("hooksStack", HOOK_LAYERS, "hooks");
+      renderGroup("libsStack", LIB_LAYERS, "libs");
+    }));
+
+    renderTimeline();
+    selectItem(selectedId);
+  </script>
+  <script>
+    (() => {
+      const meta = document.querySelector('meta[name="color-scheme"]');
+      const btn = document.getElementById("themeToggle");
+      const mq = window.matchMedia("(prefers-color-scheme: dark)");
+      const apply = (val) => { meta.content = (val === "light" || val === "dark") ? val : "light dark"; };
+      if (btn) {
+        btn.addEventListener("click", () => {
+          const sys = mq.matches ? "dark" : "light";
+          const current = (meta.content === "light" || meta.content === "dark") ? meta.content : sys;
+          const target = current === "dark" ? "light" : "dark";
+          if (target === sys) {
+            try { localStorage.removeItem("color-scheme"); } catch {}
+            apply(null);
+          } else {
+            try { localStorage.setItem("color-scheme", target); } catch {}
+            apply(target);
+          }
+        });
+      }
+      window.addEventListener("storage", (e) => {
+        if (e.key === "color-scheme") apply(e.newValue);
+      });
+      if (location.protocol === "file:") {
+        document.addEventListener("click", (e) => {
+          const a = e.target.closest('a[href$=".html"]');
+          if (!a) return;
+          if (meta.content === "light" || meta.content === "dark") {
+            const url = new URL(a.href, location.href);
+            url.searchParams.set("theme", meta.content);
+            a.href = url.toString();
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

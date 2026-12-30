@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    try {
+      const stored = localStorage.getItem("color-scheme");
+      const qp = location.protocol === "file:" ? new URLSearchParams(location.search).get("theme") : null;
+      const val = (stored === "light" || stored === "dark") ? stored : (qp === "light" || qp === "dark" ? qp : "light dark");
+      document.querySelector('meta[name="color-scheme"]').content = val;
+    } catch {}
+  </script>
+  <title>Java Concurrency Visual Guide — For Beginners</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#f8fafc, #090b10);
+      --surface: light-dark(#ffffff, #11141d);
+      --surface-2: light-dark(#f1f5f9, #181c28);
+      --surface-hover: light-dark(#e2e8f0, #202536);
+      --surface-selected: light-dark(#ffedd5, #22293e);
+      --state-active: light-dark(#cffafe, #121c2a);
+      --layer-bg: light-dark(rgba(255, 255, 255, 0.94), rgba(17, 20, 29, 0.92));
+      --dot-grid: light-dark(#cbd5e1, #1b2030);
+      --border: light-dark(#cbd5e1, #252b3b);
+      --border-hover: light-dark(#64748b, #3a4259);
+      --text: light-dark(#0f172a, #eef1f8);
+      --text-soft: light-dark(#334155, #cbd5e1);
+      --muted: light-dark(#475569, #94a0b8);
+      --chip-bg: light-dark(rgba(15, 23, 42, 0.06), rgba(255, 255, 255, 0.06));
+      --metaphor-text: light-dark(#b45309, #fbbf24);
+      --danger-text: light-dark(#b91c1c, #fca5a5);
+      --exec: #f97316;    /* Execution & Loom */
+      --lock: #eab308;    /* Locks */
+      --coord: #06b6d4;   /* Coordinators */
+      --coord-text: light-dark(#0e7490, #06b6d4);
+      --data: #22c55e;    /* Collections & Atomics */
+      --danger: #ef4444;
+      --b-exec-text: light-dark(#c2410c, #fdba74);
+      --b-lock-text: light-dark(#a16207, #fde047);
+      --b-coord-text: light-dark(#0e7490, #67e8f9);
+      --b-data-text: light-dark(#15803d, #86efac);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
+    :root:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
+
+    html { box-sizing: border-box; }
+    body, header, nav, main, aside, section, div, span, h1, h2, p, pre, a, button, input, select, label {
+      box-sizing: inherit;
+    }
+    html, body {
+      margin: 0; height: 100dvh; display: flex; flex-direction: column;
+      background: var(--bg); color: var(--text);
+      font-family: var(--sans); font-size: 13px;
+      overflow: hidden;
+    }
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      width: 1px !important;
+      height: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+    :where(a, button, input, select, textarea):focus-visible {
+      outline: 2px solid var(--exec);
+      outline-offset: 2px;
+    }
+
+    /* Topbar */
+    .topbar {
+      min-height: 54px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px;
+      padding: 8px 14px;
+      user-select: none;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 8px;
+      font-weight: 700; font-size: 14px; letter-spacing: -0.02em;
+      padding-right: 12px; border-right: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .brand-title {
+      margin: 0; font-size: inherit; font-weight: inherit; letter-spacing: inherit;
+    }
+    .brand-icon {
+      width: 26px; height: 26px; border-radius: 7px;
+      background: linear-gradient(135deg, var(--exec), #ef4444);
+      display: grid; place-items: center; font-weight: 900; font-size: 13px; color: #fff;
+    }
+    .home-link {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 5px 10px; border-radius: 7px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--muted); text-decoration: none;
+      font-size: 12px; font-weight: 600; white-space: nowrap; flex-shrink: 0;
+      min-block-size: 28px;
+      transition: color 0.12s, border-color 0.12s, background 0.12s;
+    }
+    .home-link:hover { color: var(--text); border-color: var(--exec); background: var(--surface-hover); }
+    .home-link:focus-visible { outline: 2px solid var(--exec); outline-offset: 2px; color: var(--text); }
+
+    .theme-toggle {
+      margin-left: auto;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      min-inline-size: 32px; min-block-size: 28px; padding: 5px 10px;
+      border-radius: 7px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text);
+      cursor: pointer; font-family: inherit; font-size: 12px; font-weight: 600; white-space: nowrap; flex-shrink: 0;
+      transition: border-color 0.12s, background 0.12s;
+    }
+    .theme-toggle:hover { border-color: var(--exec); background: var(--surface-hover); }
+    .theme-opt-light { display: none; }
+    .theme-opt-dark { display: inline-flex; align-items: center; gap: 5px; }
+    @media (prefers-color-scheme: dark) {
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-opt-dark { display: none; }
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-opt-light { display: inline-flex; align-items: center; gap: 5px; }
+    }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-opt-dark { display: none; }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-opt-light { display: inline-flex; align-items: center; gap: 5px; }
+
+    .tabs {
+      display: flex; background: var(--bg); padding: 3px; border-radius: 8px;
+      border: 1px solid var(--border); gap: 3px;
+    }
+    .tab-btn {
+      background: transparent; border: none; color: var(--muted);
+      padding: 5px 11px; border-radius: 6px; cursor: pointer;
+      font-family: inherit; font-size: 12px; font-weight: 600;
+      white-space: nowrap;
+    }
+    .tab-btn.active { background: var(--surface-2); color: var(--text); }
+
+    .search-box {
+      flex: 1; min-width: 110px; max-width: 260px;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 8px; padding: 5px 10px; color: var(--text);
+      font-size: 12px;
+    }
+    .search-box:focus { border-color: var(--exec); }
+
+    select.filter-sel {
+      background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 7px;
+      padding: 5px 8px; font-size: 12px; font-family: inherit;
+    }
+
+    /* Main Split */
+    .layout {
+      flex: 1; min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 440px;
+    }
+    @media (max-width: 1080px) {
+      .layout { grid-template-columns: 1fr 350px; }
+    }
+
+    .canvas-pane {
+      overflow-y: auto;
+      padding: 18px 22px 44px;
+      background-image: radial-gradient(var(--dot-grid) 1px, transparent 1px);
+      background-size: 22px 22px;
+    }
+
+    .legend {
+      display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
+      margin-bottom: 16px; font-size: 12px; color: var(--muted);
+    }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+    /* Stack Layers */
+    .stack { display: flex; flex-direction: column; gap: 12px; }
+    .layer {
+      background: var(--layer-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .layer-head {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 10px; gap: 8px; flex-wrap: wrap;
+    }
+    .layer-title {
+      font-weight: 700; font-size: 12px; text-transform: uppercase;
+      letter-spacing: 0.07em; color: var(--text-soft);
+    }
+    .layer-sub { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+
+    .nodes-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 9px;
+    }
+
+    .api-node {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--exec);
+      border-radius: 9px;
+      padding: 10px 11px;
+      cursor: pointer;
+      transition: border-color 0.12s, background 0.12s;
+      display: flex; flex-direction: column; gap: 4px;
+      text-align: left;
+    }
+    .api-node:hover { background: var(--surface-hover); border-color: var(--border-hover); }
+    @media (prefers-reduced-motion: no-preference) {
+      .api-node { transition: transform 0.12s, border-color 0.12s, background 0.12s; }
+      .api-node:hover { transform: translateY(-1px); }
+    }
+    .api-node.selected { background: var(--surface-selected); outline: 2px solid rgba(249, 115, 22, 0.75); }
+    .api-node.cat-exec { border-left-color: var(--exec); }
+    .api-node.cat-lock { border-left-color: var(--lock); }
+    .api-node.cat-coord { border-left-color: var(--coord); }
+    .api-node.cat-data { border-left-color: var(--data); }
+    .api-node.dimmed { opacity: 0.22; }
+
+    .node-name { font-weight: 700; font-size: 13px; color: var(--text); }
+    .node-metaphor { font-size: 11px; color: var(--metaphor-text); font-weight: 600; }
+    .node-role { font-size: 11px; color: var(--muted); line-height: 1.35; }
+    .node-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 3px; }
+    .mini-tag {
+      font-family: var(--mono); font-size: 10px;
+      padding: 1px 5px; border-radius: 4px;
+      background: var(--chip-bg); color: var(--muted);
+    }
+
+    /* Thread Lifecycle & Cheat Sheet View */
+    .state-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 10px; margin-bottom: 18px;
+    }
+    .state-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 11px; cursor: pointer;
+      transition: all 0.15s;
+    }
+    .state-card.active {
+      border-color: var(--coord);
+      box-shadow: 0 0 0 2px rgba(6, 182, 212, 0.25);
+      background: var(--state-active);
+    }
+    .state-pill {
+      display: inline-block; font-family: var(--mono); font-size: 11px; font-weight: 700;
+      padding: 2px 7px; border-radius: 5px; margin-bottom: 6px;
+    }
+
+    .decision-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 10px; margin-top: 12px;
+    }
+    .decision-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px;
+    }
+    .decision-card strong { display: block; color: var(--coord-text); font-size: 12px; margin-bottom: 4px; }
+    .decision-card span { font-size: 11.5px; color: var(--muted); line-height: 1.45; display: block; }
+
+    /* Right Inspector */
+    .inspector {
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      overflow-y: auto;
+      padding: 18px;
+      display: flex; flex-direction: column; gap: 13px;
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-family: var(--mono); font-size: 10px; font-weight: 700;
+      padding: 3px 8px; border-radius: 999px;
+    }
+    .b-exec { background: rgba(249,115,22,0.16); color: var(--b-exec-text); border: 1px solid rgba(249,115,22,0.4); }
+    .b-lock { background: rgba(234,179,8,0.16); color: var(--b-lock-text); border: 1px solid rgba(234,179,8,0.4); }
+    .b-coord { background: rgba(6,182,212,0.16); color: var(--b-coord-text); border: 1px solid rgba(6,182,212,0.4); }
+    .b-data { background: rgba(34,197,94,0.15); color: var(--b-data-text); border: 1px solid rgba(34,197,94,0.35); }
+    .b-neutral { background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); }
+
+    .insp-h2 { margin: 6px 0 2px; font-size: 18px; letter-spacing: -0.02em; }
+    .insp-meta { font-size: 12px; color: var(--metaphor-text); font-weight: 600; margin-bottom: 6px; }
+    .insp-desc { margin: 0; color: var(--text-soft); line-height: 1.55; }
+
+    .box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .box-label {
+      font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--muted); font-weight: 700; margin-bottom: 8px;
+    }
+
+    .flow-steps { display: flex; gap: 6px; }
+    .flow-step {
+      flex: 1; background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 7px; padding: 7px; font-size: 11px; line-height: 1.35;
+    }
+    .flow-step strong { display: block; font-size: 10px; color: var(--coord-text); margin-bottom: 2px; font-family: var(--mono); }
+
+    pre.code-block {
+      color-scheme: dark;
+      margin: 0; background: #07090d; border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px;
+      font-family: var(--mono); font-size: 11px; line-height: 1.5;
+      color: #e2e8f0; overflow-x: auto; white-space: pre-wrap;
+    }
+
+    /* Interactive Toys */
+    .btn {
+      background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 7px;
+      padding: 5px 10px; font-size: 11.5px; font-family: inherit;
+      cursor: pointer; font-weight: 600;
+    }
+    .btn:hover { background: var(--surface-hover); }
+    .btn.primary { background: #ea580c; border-color: #f97316; color: #ffffff; }
+    .btn.primary:hover { background: #f97316; }
+    .btn.cyan { background: #0891b2; border-color: #06b6d4; color: #ffffff; }
+
+    .play-stage {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .play-log {
+      color-scheme: dark;
+      font-family: var(--mono); font-size: 11px; color: #a5f3fc;
+      background: #07090d; border: 1px dashed #334155;
+      border-radius: 6px; padding: 8px; white-space: pre-wrap; line-height: 1.45;
+    }
+    .slots-row {
+      display: flex; gap: 6px; flex-wrap: wrap;
+    }
+    .slot {
+      flex: 1; min-width: 58px; text-align: center;
+      background: var(--surface); color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 7px 5px;
+      font-family: var(--mono); font-size: 11px;
+      transition: all 0.2s;
+    }
+    .slot.busy { background: rgba(249,115,22,0.2); border-color: var(--exec); color: var(--b-exec-text); }
+    .slot.good { background: rgba(34,197,94,0.2); border-color: var(--data); color: var(--b-data-text); }
+    .slot.wait { background: rgba(234,179,8,0.18); border-color: var(--lock); color: var(--b-lock-text); }
+    .slot.fail { background: rgba(239,68,68,0.2); border-color: var(--danger); color: var(--danger-text); }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="home-link" href="./index.html" aria-label="Back to all visual models"><span aria-hidden="true">←</span> Home</a>
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">☕</div>
+      <h1 class="brand-title">Java Concurrency Visual Guide</h1>
+    </div>
+
+    <nav class="tabs" aria-label="Views">
+      <button type="button" id="viewMapBtn" class="tab-btn active">Utilities Map</button>
+      <button type="button" id="viewGuideBtn" class="tab-btn">Thread States &amp; Cheat-Sheet</button>
+    </nav>
+
+    <label class="visually-hidden" for="searchInput">Search concurrency utilities</label>
+    <input id="searchInput" class="search-box" type="search" placeholder="Search (e.g. Semaphore, Virtual, Lock, Atomic)..." />
+
+    <label class="visually-hidden" for="catFilter">Filter by category</label>
+    <select id="catFilter" class="filter-sel">
+      <option value="all">All Categories</option>
+      <option value="exec">1. Threads &amp; Execution</option>
+      <option value="lock">2. Locks &amp; Safety</option>
+      <option value="coord">3. Thread Coordinators</option>
+      <option value="data">4. Concurrent Data &amp; Atomics</option>
+    </select>
+    <button type="button" class="theme-toggle" id="themeToggle">
+      <span class="theme-opt-dark"><span aria-hidden="true">🌙</span><span>Dark</span><span class="visually-hidden"> theme</span></span>
+      <span class="theme-opt-light"><span aria-hidden="true">☀️</span><span>Light</span><span class="visually-hidden"> theme</span></span>
+    </button>
+  </header>
+
+  <div class="layout">
+    <main class="canvas-pane">
+      <!-- TAB 1: UTILITIES ARCHITECTURE -->
+      <section id="mapView">
+        <div class="legend">
+          <div class="legend-item"><span class="dot" style="background:var(--exec)"></span> Threads, Pools &amp; Async (Loom)</div>
+          <div class="legend-item"><span class="dot" style="background:var(--lock)"></span> Explicit Locks</div>
+          <div class="legend-item"><span class="dot" style="background:var(--coord)"></span> Coordinators &amp; Queues</div>
+          <div class="legend-item"><span class="dot" style="background:var(--data)"></span> Collections &amp; Atomics</div>
+          <div class="legend-item" style="margin-left:auto;">Click any card to play with its simulator →</div>
+        </div>
+        <div id="mapStack" class="stack"></div>
+      </section>
+
+      <!-- TAB 2: THREAD LIFECYCLE & DECISION CHEAT-SHEET -->
+      <section id="guideView" class="hidden">
+        <div class="box" style="margin-bottom:16px;">
+          <div class="box-label">Step 1 — Understand Java's 6 Thread States (Click a State)</div>
+          <div id="stateGrid" class="state-grid"></div>
+          <div class="play-log" id="stateDetail">Select a state above to see what puts a thread there and which utilities wake it up.</div>
+        </div>
+
+        <div class="box">
+          <div class="box-label">Step 2 — Beginner's Decision Guide: "Which Utility Should I Pick?"</div>
+          <div class="decision-grid">
+            <div class="decision-card">
+              <strong>"Run 10,000 I/O calls concurrently"</strong>
+              <span>Use <b>Virtual Threads</b> (`Executors.newVirtualThreadPerTaskExecutor()`). Lightweight, no manual pool tuning needed.</span>
+            </div>
+            <div class="decision-card">
+              <strong>"Run A &amp; B in parallel, combine results"</strong>
+              <span>Use <b>CompletableFuture</b> (async pipeline) or <b>StructuredTaskScope</b> (clean cancellation if one fails).</span>
+            </div>
+            <div class="decision-card">
+              <strong>"Only 1 thread at a time (or timeout)"</strong>
+              <span>Use <b>ReentrantLock</b> with `tryLock(timeout)` so threads never hang forever.</span>
+            </div>
+            <div class="decision-card">
+              <strong>"Many readers, rare writers"</strong>
+              <span>Use <b>ReadWriteLock</b> so 100 readers don't block each other, while writers wait cleanly.</span>
+            </div>
+            <div class="decision-card">
+              <strong>"Limit access to max N connections"</strong>
+              <span>Use <b>Semaphore(N)</b> — like N parking spots or N database licenses.</span>
+            </div>
+            <div class="decision-card">
+              <strong>"Wait until N startup tasks finish"</strong>
+              <span>Use <b>CountDownLatch(N)</b> (one-time). Need threads to wait at checkpoints repeatedly? Use <b>CyclicBarrier</b> or <b>Phaser</b>.</span>
+            </div>
+            <div class="decision-card">
+              <strong>"Pass work from Producer to Consumer"</strong>
+              <span>Use a <b>BlockingQueue</b> (`ArrayBlockingQueue`) — handles waiting automatically when full or empty.</span>
+            </div>
+            <div class="decision-card">
+              <strong>"Fast counter or thread-safe Map"</strong>
+              <span>Use <b>AtomicInteger</b> / <b>LongAdder</b> for counters, and <b>ConcurrentHashMap</b> for maps.</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- RIGHT INSPECTOR -->
+    <aside class="inspector">
+      <div>
+        <div id="inspBadges" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+        <h2 id="inspTitle" class="insp-h2">Select a Utility</h2>
+        <div id="inspMetaphor" class="insp-meta"></div>
+        <p id="inspSummary" class="insp-desc"></p>
+      </div>
+
+      <div class="box">
+        <div class="box-label">How It Works in 3 Steps</div>
+        <div id="inspFlow" class="flow-steps"></div>
+      </div>
+
+      <div class="box">
+        <div class="box-label">Beginner Gotcha (Avoid This!)</div>
+        <div id="inspGotcha" style="font-size:12px;color:var(--danger-text);line-height:1.45;"></div>
+      </div>
+
+      <div class="box">
+        <div class="box-label">Clean Java Code</div>
+        <pre id="inspCode" class="code-block"></pre>
+      </div>
+
+      <div class="box">
+        <div class="box-label">Interactive Mini-Simulator</div>
+        <div id="livePlayground" class="play-stage"></div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const LAYERS = [
+      { id: "exec", title: "1. Threads, Pools & Modern Async (Java 8 → 26)", sub: "How tasks get scheduled and executed" },
+      { id: "lock", title: "2. Explicit Locks (Mutual Exclusion)", sub: "Protecting shared mutable state with control & timeouts" },
+      { id: "coord", title: "3. Thread Coordinators & Message Queues", sub: "Making threads wait for each other or pass work safely" },
+      { id: "data", title: "4. Thread-Safe Collections & Lock-Free Atomics", sub: "Fast concurrent data structures without coarse locks" }
+    ];
+
+    const UTILS = [
+      // LAYER 1: EXEC
+      {
+        id: "virtual-threads",
+        layer: "exec", cat: "exec",
+        name: "Virtual Threads (Java 21+)",
+        pkg: "java.lang.Thread",
+        metaphor: "🚲 10,000 Lightweight Bicycles sharing 4 Highway Lanes",
+        role: "Massive I/O concurrency without thread-pool starvation",
+        tags: ["Java 21+", "Loom", "I/O Bound"],
+        desc: "Traditional Platform Threads wrap heavy OS threads (~1MB stack each). Virtual Threads are cheap JVM-managed threads: whenever a virtual thread blocks on network/DB I/O, it automatically unmounts so the underlying OS carrier thread runs another virtual thread!",
+        flow: ["Start 10k virtual threads", "Hits I/O → unmounts fast", "Resumes on free carrier"],
+        gotcha: "Don't pool Virtual Threads! Create a fresh one per task. Also avoid CPU-heavy loops on them—for pure CPU math, stick to a fixed pool sized to CPU cores.",
+        code: `try (var exec = Executors.newVirtualThreadPerTaskExecutor()) {\n  exec.submit(() -> fetchFromDatabase());\n}\n// Or single thread:\nThread.startVirtualThread(() -> callApi());`,
+        playground: (root) => {
+          root.innerHTML = `
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn" id="vt-plat">Run 6 I/O Tasks (2 Platform Threads)</button>
+              <button class="btn primary" id="vt-virt">Run 6 I/O Tasks (Virtual Threads)</button>
+            </div>
+            <div class="slots-row" id="vt-slots"></div>
+            <div class="play-log" id="vt-log">Compare how OS blocking stalls Platform Threads vs Virtual Threads unmounting.</div>`;
+          const slots = root.querySelector("#vt-slots");
+          const log = root.querySelector("#vt-log");
+          const draw = (arr, cls) => {
+            slots.innerHTML = arr.map((t, i) => `<div class="slot ${cls[i]}">${t}</div>`).join("");
+          };
+          draw(["T1","T2","T3","T4","T5","T6"], Array(6).fill(""));
+
+          let t1 = null;
+          root.querySelector("#vt-plat").onclick = () => {
+            clearTimeout(t1);
+            draw(["T1: I/O","T2: I/O","T3: Wait","T4: Wait","T5: Wait","T6: Wait"],
+                 ["busy","busy","wait","wait","wait","wait"]);
+            log.textContent = "Platform Threads (pool=2): T1 & T2 hold the OS threads hostage while waiting for DB! T3–T6 are stuck in queue.";
+            t1 = setTimeout(() => {
+              draw(["T1: Done","T2: Done","T3: I/O","T4: I/O","T5: Wait","T6: Wait"],
+                   ["good","good","busy","busy","wait","wait"]);
+            }, 900);
+          };
+          root.querySelector("#vt-virt").onclick = () => {
+            clearTimeout(t1);
+            draw(["VT1: I/O","VT2: I/O","VT3: I/O","VT4: I/O","VT5: I/O","VT6: I/O"],
+                 ["busy","busy","busy","busy","busy","busy"]);
+            log.textContent = "Virtual Threads: All 6 unmount during I/O! The 2 OS carrier threads stay free and run all 6 concurrently.";
+            t1 = setTimeout(() => {
+              draw(["VT1: OK","VT2: OK","VT3: OK","VT4: OK","VT5: OK","VT6: OK"],
+                   ["good","good","good","good","good","good"]);
+              log.textContent = "All 6 Virtual Threads finished in ~1 I/O roundtrip instead of 3 sequential batches!";
+            }, 900);
+          };
+          return () => clearTimeout(t1);
+        }
+      },
+      {
+        id: "executor-service",
+        layer: "exec", cat: "exec",
+        name: "ExecutorService & Thread Pools",
+        pkg: "java.util.concurrent",
+        metaphor: "👨‍🍳 Restaurant Kitchen with Fixed Chefs & Order Ticket Rail",
+        role: "Reuses worker threads & queues incoming tasks",
+        tags: ["Thread Pool", "Future"],
+        desc: "Instead of creating `new Thread()` for every task (expensive!), ExecutorService keeps N worker threads alive pulling Runnable/Callable tasks from an internal queue, returning a Future<T>.",
+        flow: ["submit(task) adds to queue", "Idle worker picks task", "Future.get() reads result"],
+        gotcha: "Always call `shutdown()` (or use Java 19+ `try (var pool = ...)` auto-close) — otherwise non-daemon pool threads keep your JVM running forever!",
+        code: `try (var pool = Executors.newFixedThreadPool(4)) {\n  Future<Integer> f = pool.submit(() -> 21 * 2);\n  Integer ans = f.get(); // blocks until ready\n}`,
+        playground: (root) => {
+          let workers = [null, null, null];
+          let queue = [];
+          let nextId = 1;
+          root.innerHTML = `
+            <div style="display:flex;gap:6px;">
+              <button class="btn primary" id="ex-add">+ Submit Task</button>
+              <button class="btn" id="ex-burst">+ Burst 5 Tasks</button>
+            </div>
+            <div class="slots-row" id="ex-workers"></div>
+            <div class="play-log" id="ex-log"></div>`;
+
+          const render = () => {
+            root.querySelector("#ex-workers").innerHTML = workers.map((w, i) =>
+              `<div class="slot ${w ? "busy" : "good"}">Worker ${i + 1}<br>${w ? "Task #" + w : "IDLE"}</div>`
+            ).join("");
+            root.querySelector("#ex-log").textContent =
+              `Waiting Queue (${queue.length}): [${queue.map(id => "#" + id).join(", ")}]`;
+          };
+
+          const timers = [];
+          const pump = () => {
+            for (let i = 0; i < workers.length; i++) {
+              if (!workers[i] && queue.length > 0) {
+                const tid = queue.shift();
+                workers[i] = tid;
+                const tm = setTimeout(() => {
+                  workers[i] = null;
+                  pump();
+                  render();
+                }, 1000);
+                timers.push(tm);
+              }
+            }
+            render();
+          };
+          root.querySelector("#ex-add").onclick = () => { queue.push(nextId++); pump(); };
+          root.querySelector("#ex-burst").onclick = () => { for (let k = 0; k < 5; k++) queue.push(nextId++); pump(); };
+          render();
+          return () => timers.forEach(clearTimeout);
+        }
+      },
+      {
+        id: "completable-future",
+        layer: "exec", cat: "exec",
+        name: "CompletableFuture",
+        pkg: "java.util.concurrent",
+        metaphor: "🧾 Coffee Order Buzzer that Triggers Next Steps Automatically",
+        role: "Non-blocking async chains, fan-out & error fallback",
+        tags: ["Async", "Pipeline"],
+        desc: "Unlike plain `Future.get()` which blocks your thread, CompletableFuture lets you attach callbacks (`thenApply`, `thenCompose`, `thenCombine`) and recover cleanly with `exceptionally`.",
+        flow: ["supplyAsync() starts work", "thenApply transforms value", "thenCombine merges parallel"],
+        gotcha: "By default `supplyAsync()` uses the shared `ForkJoinPool.commonPool()`. If your task blocks on I/O, pass a custom/virtual executor as the 2nd argument!",
+        code: `CompletableFuture.supplyAsync(() -> fetchUser(id))\n  .thenApply(user -> user.name().toUpperCase())\n  .exceptionally(err -> "Guest");`,
+        playground: (root) => {
+          root.innerHTML = `
+            <div style="display:flex;gap:6px;align-items:center;">
+              <button class="btn primary" id="cf-go">▶ Run Async Pipeline</button>
+              <label style="font-size:11px;display:flex;gap:4px;align-items:center;">
+                <input type="checkbox" id="cf-err"> Fail Step 1
+              </label>
+            </div>
+            <div class="slots-row" id="cf-steps">
+              <div class="slot">1. supplyAsync</div>
+              <div class="slot">2. thenApply</div>
+              <div class="slot">3. Result</div>
+            </div>
+            <div class="play-log" id="cf-log">Click Run to watch non-blocking stages fire.</div>`;
+          let tm1, tm2;
+          root.querySelector("#cf-go").onclick = () => {
+            clearTimeout(tm1); clearTimeout(tm2);
+            const fail = root.querySelector("#cf-err").checked;
+            const boxes = root.querySelectorAll("#cf-steps .slot");
+            const log = root.querySelector("#cf-log");
+            boxes.forEach(b => b.className = "slot");
+            boxes[0].className = "slot busy";
+            log.textContent = "Step 1: Fetching user asynchronously (caller thread is free!)...";
+            tm1 = setTimeout(() => {
+              if (fail) {
+                boxes[0].className = "slot fail";
+                boxes[2].className = "slot wait";
+                log.textContent = "Step 1 threw RuntimeException → skipped thenApply → exceptionally() returned 'Guest'!";
+                return;
+              }
+              boxes[0].className = "slot good";
+              boxes[1].className = "slot busy";
+              log.textContent = "Step 2: User arrived → thenApply(u -> u.toUpperCase()) running...";
+              tm2 = setTimeout(() => {
+                boxes[1].className = "slot good";
+                boxes[2].className = "slot good";
+                log.textContent = "Step 3: Pipeline complete → 'ALICE'";
+              }, 600);
+            }, 700);
+          };
+          return () => { clearTimeout(tm1); clearTimeout(tm2); };
+        }
+      },
+      {
+        id: "structured-concurrency",
+        layer: "exec", cat: "exec",
+        name: "StructuredTaskScope & ScopedValue",
+        pkg: "Java 25–26 (Loom)",
+        metaphor: "👨‍👩‍👧 Parent Chaperone: Kids Must Finish Before Leaving the Block",
+        role: "No orphaned threads, instant sibling cancellation & safe context",
+        tags: ["Java 25/26", "Zero Leaks"],
+        desc: "StructuredTaskScope treats forked subtasks as a single unit inside a try-with-resources block: if one fails (with Joiner.allSuccessfulOrThrow()), the others are cancelled automatically. ScopedValue (final in Java 25) passes immutable data like Request ID down to subtasks safely.",
+        flow: ["Bind ScopedValue + open scope", "scope.fork() child virtual threads", "scope.join() waits or cancels"],
+        gotcha: "ScopedValue is immutable and scoped strictly to `.run(...)`—unlike ThreadLocal, it never leaks memory when threads are reused!",
+        code: `ScopedValue.where(REQ_ID, "r-99").run(() -> {\n  try (var scope = StructuredTaskScope.open(\n      Joiner.allSuccessfulOrThrow())) {\n    var user = scope.fork(() -> loadUser());\n    var orders = scope.fork(() -> loadOrders());\n    scope.join();\n  }\n});`,
+        playground: (root) => {
+          root.innerHTML = `
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn primary" id="sc-ok">Fork 3 Subtasks (All Succeed)</button>
+              <button class="btn" id="sc-fail">Fork 3 (Subtask 2 Fails!)</button>
+            </div>
+            <div class="slots-row" id="sc-row">
+              <div class="slot">User API</div>
+              <div class="slot">Orders API</div>
+              <div class="slot">Pricing API</div>
+            </div>
+            <div class="play-log" id="sc-log">Watch Joiner.allSuccessfulOrThrow() prevent zombie threads.</div>`;
+          let tm1, tm2;
+          const run = (shouldFail) => {
+            clearTimeout(tm1); clearTimeout(tm2);
+            const boxes = root.querySelectorAll("#sc-row .slot");
+            const log = root.querySelector("#sc-log");
+            boxes.forEach(b => b.className = "slot busy");
+            log.textContent = "Scope opened with ScopedValue(REQ_ID='r-99'). All 3 subtasks forked...";
+            tm1 = setTimeout(() => {
+              if (shouldFail) {
+                boxes[1].className = "slot fail";
+                boxes[0].className = "slot wait";
+                boxes[2].className = "slot wait";
+                log.textContent = "Orders API threw 500! Joiner IMMEDIATELY interrupts User & Pricing subtasks — 0 orphan threads left running!";
+              } else {
+                boxes.forEach(b => b.className = "slot good");
+                log.textContent = "All 3 subtasks succeeded! scope.join() returned cleanly.";
+              }
+            }, 850);
+          };
+          root.querySelector("#sc-ok").onclick = () => run(false);
+          root.querySelector("#sc-fail").onclick = () => run(true);
+          return () => { clearTimeout(tm1); clearTimeout(tm2); };
+        }
+      },
+
+      // LAYER 2: LOCKS
+      {
+        id: "reentrant-lock",
+        layer: "lock", cat: "lock",
+        name: "ReentrantLock & Condition",
+        pkg: "java.util.concurrent.locks",
+        metaphor: "🔑 Single Bathroom Key with a Waiting Line & Timer",
+        role: "Flexible mutex with tryLock(), timeouts & fairness",
+        tags: ["Mutex", "Timeout"],
+        desc: "Works like `synchronized`, but gives you superpowers: `tryLock(500, MILLISECONDS)` so you don't deadlock forever, interruptible locking, fair FIFO ordering, and multiple Condition wait-queues.",
+        flow: ["lock.lock() / tryLock()", "Modify shared data safely", "finally { lock.unlock(); }"],
+        gotcha: "ALWAYS put `lock.unlock()` inside a `finally` block! If an exception is thrown before unlock(), every other thread will wait forever.",
+        code: `if (lock.tryLock(1, TimeUnit.SECONDS)) {\n  try {\n    balance += amount;\n  } finally {\n    lock.unlock();\n  }\n}`,
+        playground: (root) => {
+          let owner = null, waiting = [];
+          root.innerHTML = `
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <button class="btn primary" id="lk-a">Thread A: lock()</button>
+              <button class="btn" id="lk-b">Thread B: tryLock()</button>
+              <button class="btn" id="lk-rel">Owner: unlock()</button>
+            </div>
+            <div class="play-log" id="lk-log"></div>`;
+          const log = (msg) => {
+            root.querySelector("#lk-log").textContent =
+              `Lock Owner: ${owner || "NONE (Free)"}\nWaiting Queue: [${waiting.join(", ")}]\n→ ${msg}`;
+          };
+          root.querySelector("#lk-a").onclick = () => {
+            if (!owner) { owner = "Thread A"; log("Thread A acquired the key!"); }
+            else if (owner === "Thread A") log("Reentrant! Thread A already owns it (holdCount++).");
+            else { if (!waiting.includes("Thread A")) waiting.push("Thread A"); log("Busy! Thread A queued."); }
+          };
+          root.querySelector("#lk-b").onclick = () => {
+            if (!owner) { owner = "Thread B"; log("tryLock() returned true — Thread B acquired key!"); }
+            else log(`tryLock() returned FALSE immediately (owned by ${owner}) — Thread B avoids blocking!`);
+          };
+          root.querySelector("#lk-rel").onclick = () => {
+            if (!owner) return log("Lock is already free.");
+            const prev = owner;
+            owner = waiting.shift() || null;
+            log(`${prev} unlocked! ${owner ? owner + " woke up and took the key." : "Lock is now FREE."}`);
+          };
+          log("Ready.");
+        }
+      },
+      {
+        id: "read-write-lock",
+        layer: "lock", cat: "lock",
+        name: "ReentrantReadWriteLock",
+        pkg: "java.util.concurrent.locks",
+        metaphor: "🖼️ Museum Room: 50 Visitors Read Together, OR 1 Cleaner Alone",
+        role: "Concurrent reads + exclusive writes for read-heavy caches",
+        tags: ["Read-Heavy", "Cache"],
+        desc: "Splits locking into a shared ReadLock and an exclusive WriteLock. Any number of threads can hold the ReadLock at the same time—as long as no thread holds the WriteLock.",
+        flow: ["Readers enter together", "Writer waits for readers=0", "Writer edits alone"],
+        gotcha: "Do NOT try to upgrade a ReadLock into a WriteLock inside the same thread—it will deadlock! Release readLock() first.",
+        code: `rwLock.readLock().lock();\ntry { return cache.get(k); }\nfinally { rwLock.readLock().unlock(); }`,
+        playground: (root) => {
+          let readers = 0, writing = false;
+          root.innerHTML = `
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <button class="btn cyan" id="rw-r">+ Reader Enter</button>
+              <button class="btn" id="rw-rl">- Reader Leave</button>
+              <button class="btn primary" id="rw-w">Writer Lock/Unlock</button>
+            </div>
+            <div class="play-log" id="rw-log"></div>`;
+          const update = (msg) => {
+            root.querySelector("#rw-log").textContent =
+              `Active Readers: ${readers} | Active Writer: ${writing ? "YES (Exclusive)" : "NO"}\n→ ${msg}`;
+          };
+          root.querySelector("#rw-r").onclick = () => {
+            if (writing) update("Blocked! Cannot read while Writer holds exclusive lock.");
+            else { readers++; update("Reader entered! Multiple readers share the room."); }
+          };
+          root.querySelector("#rw-rl").onclick = () => {
+            if (readers > 0) readers--;
+            update("Reader left.");
+          };
+          root.querySelector("#rw-w").onclick = () => {
+            if (writing) { writing = false; update("Writer unlocked! Readers can enter again."); }
+            else if (readers > 0) update(`Writer MUST WAIT until all ${readers} readers leave!`);
+            else { writing = true; update("Writer acquired exclusive lock!"); }
+          };
+          update("Room is empty.");
+        }
+      },
+
+      // LAYER 3: COORDINATORS
+      {
+        id: "semaphore",
+        layer: "coord", cat: "coord",
+        name: "Semaphore",
+        pkg: "java.util.concurrent",
+        metaphor: "🅿️ Parking Garage with Exactly N Free Spaces",
+        role: "Limits concurrent access to max N threads",
+        tags: ["Rate Limit", "Permits"],
+        desc: "Holds a fixed count of permits (e.g., 3). `acquire()` takes a permit (blocking if 0 remain); `release()` returns a permit. Unlike a Lock, any thread can release a permit.",
+        flow: ["acquire() takes 1 permit", "If 0 left → thread waits", "release() wakes next waiter"],
+        gotcha: "Remember to call `release()` in `finally`! Forgetting `release()` permanently shrinks your pool of permits.",
+        code: `Semaphore gate = new Semaphore(3);\ngate.acquire();\ntry { callRateLimitedApi(); }\nfinally { gate.release(); }`,
+        playground: (root) => {
+          const MAX = 3;
+          let used = 0, waiting = 0;
+          root.innerHTML = `
+            <div style="display:flex;gap:6px;">
+              <button class="btn cyan" id="sm-acq">Car acquire()</button>
+              <button class="btn" id="sm-rel">Car release()</button>
+            </div>
+            <div class="slots-row" id="sm-spots"></div>
+            <div class="play-log" id="sm-log"></div>`;
+          const draw = (msg) => {
+            let html = "";
+            for (let i = 0; i < MAX; i++) {
+              html += `<div class="slot ${i < used ? "busy" : "good"}">Spot ${i + 1}<br>${i < used ? "TAKEN" : "FREE"}</div>`;
+            }
+            root.querySelector("#sm-spots").innerHTML = html;
+            root.querySelector("#sm-log").textContent =
+              `Permits Available: ${MAX - used}/${MAX} | Cars Waiting Outside: ${waiting}\n→ ${msg}`;
+          };
+          root.querySelector("#sm-acq").onclick = () => {
+            if (used < MAX) { used++; draw("Permit granted! Car parked."); }
+            else { waiting++; draw("0 permits left! Car blocked in waiting queue."); }
+          };
+          root.querySelector("#sm-rel").onclick = () => {
+            if (used === 0) return draw("Garage is already empty.");
+            if (waiting > 0) { waiting--; draw("1 car left → waiting car immediately took the freed permit!"); }
+            else { used--; draw("Permit released back to Semaphore."); }
+          };
+          draw("Garage open (3 permits).");
+        }
+      },
+      {
+        id: "countdown-latch",
+        layer: "coord", cat: "coord",
+        name: "CountDownLatch",
+        pkg: "java.util.concurrent",
+        metaphor: "🚀 Rocket Launch Countdown (3… 2… 1… Liftoff!)",
+        role: "One-time gate that opens when count reaches zero",
+        tags: ["One-Shot", "Startup"],
+        desc: "Starts with count N. Waiting threads call `await()` and freeze until worker threads call `countDown()` N times. Once it hits 0, the gate stays open forever.",
+        flow: ["Main calls latch.await()", "Workers call countDown()", "Count hits 0 → Main resumes"],
+        gotcha: "CountDownLatch CANNOT be reset! If you need a reusable gate for multiple rounds, use CyclicBarrier instead.",
+        code: `var latch = new CountDownLatch(3);\n// In 3 workers: latch.countDown();\nlatch.await(); // blocks until 0`,
+        playground: (root) => {
+          let count = 3;
+          root.innerHTML = `
+            <div style="display:flex;gap:6px;">
+              <button class="btn cyan" id="cd-down">Worker: countDown()</button>
+              <button class="btn" id="cd-rst">New Latch(3)</button>
+            </div>
+            <div class="play-log" id="cd-log"></div>`;
+          const draw = () => {
+            root.querySelector("#cd-log").textContent = count > 0
+              ? `Count remaining: ${count}\nMain Thread [await()]: 🛑 WAITING for ${count} more signal(s)...`
+              : `Count remaining: 0\nMain Thread [await()]: 🚀 RELEASED! Gate is permanently open.`;
+          };
+          root.querySelector("#cd-down").onclick = () => { if (count > 0) count--; draw(); };
+          root.querySelector("#cd-rst").onclick = () => { count = 3; draw(); };
+          draw();
+        }
+      },
+      {
+        id: "cyclic-barrier",
+        layer: "coord", cat: "coord",
+        name: "CyclicBarrier & Phaser",
+        pkg: "java.util.concurrent",
+        metaphor: "🚌 Tour Bus: Everyone Waits at Checkpoint Before Driving On",
+        role: "Reusable meeting point for N threads across rounds",
+        tags: ["Reusable", "Multi-Phase"],
+        desc: "Each of N threads calls `barrier.await()` when it reaches a checkpoint. The last thread to arrive trips the barrier, optionally runs a barrier action, wakes all N threads, and automatically resets for the next round! (Phaser is its dynamic cousin where thread count can change per phase.)",
+        flow: ["Threads arrive & await()", "Last thread trips barrier", "All resume + auto-resets"],
+        gotcha: "If one thread crashes or times out while others are at `await()`, the barrier becomes 'broken' and throws `BrokenBarrierException` to free the others.",
+        code: `var barrier = new CyclicBarrier(3, () -> log("All arrived!"));\n// In each of 3 threads:\nbarrier.await(); // waits for the other 2, then resets`,
+        playground: (root) => {
+          let arrived = 0, round = 1;
+          root.innerHTML = `
+            <button class="btn cyan" id="cb-arr">Thread Arrives → barrier.await()</button>
+            <div class="slots-row" id="cb-row"></div>
+            <div class="play-log" id="cb-log"></div>`;
+          const draw = (msg) => {
+            let html = "";
+            for (let i = 0; i < 3; i++) {
+              html += `<div class="slot ${i < arrived ? "wait" : ""}">Thread ${i + 1}<br>${i < arrived ? "AT GATE" : "WORKING"}</div>`;
+            }
+            root.querySelector("#cb-row").innerHTML = html;
+            root.querySelector("#cb-log").textContent = `Round ${round} (${arrived}/3 waiting)\n→ ${msg}`;
+          };
+          root.querySelector("#cb-arr").onclick = () => {
+            arrived++;
+            if (arrived < 3) draw(`Thread ${arrived} reached barrier and is waiting for the rest...`);
+            else {
+              arrived = 0; round++;
+              draw("3/3 arrived! BARRIER TRIPPED → all 3 proceed, and barrier auto-reset for Round " + round + "!");
+            }
+          };
+          draw("3 threads working toward checkpoint.");
+        }
+      },
+      {
+        id: "blocking-queue",
+        layer: "coord", cat: "coord",
+        name: "BlockingQueue",
+        pkg: "java.util.concurrent",
+        metaphor: "🍣 Sushi Conveyor Belt Between Chef (Producer) & Diner (Consumer)",
+        role: "Thread-safe Producer–Consumer handoff with automatic backpressure",
+        tags: ["Producer/Consumer", "Backpressure"],
+        desc: "Thread-safe FIFO queue (`ArrayBlockingQueue`, `LinkedBlockingQueue`). `put()` automatically pauses the Producer if the belt is full; `take()` pauses the Consumer if the belt is empty—zero manual `wait()/notify()` needed!",
+        flow: ["Producer calls put(item)", "Queue buffers up to capacity", "Consumer calls take()"],
+        gotcha: "Prefer bounded queues (`new ArrayBlockingQueue<>(1000)`) over unbounded ones so a slow consumer doesn't cause an OutOfMemoryError.",
+        code: `BlockingQueue<Job> q = new ArrayBlockingQueue<>(4);\nq.put(job);        // blocks if full\nJob j = q.take();  // blocks if empty`,
+        playground: (root) => {
+          const CAP = 4;
+          let belt = [], id = 1;
+          root.innerHTML = `
+            <div style="display:flex;gap:6px;">
+              <button class="btn primary" id="bq-put">Producer: put()</button>
+              <button class="btn cyan" id="bq-take">Consumer: take()</button>
+            </div>
+            <div class="slots-row" id="bq-belt"></div>
+            <div class="play-log" id="bq-log"></div>`;
+          const draw = (msg) => {
+            let html = "";
+            for (let i = 0; i < CAP; i++) {
+              html += `<div class="slot ${belt[i] ? "good" : ""}">${belt[i] ? "Job #" + belt[i] : "EMPTY"}</div>`;
+            }
+            root.querySelector("#bq-belt").innerHTML = html;
+            root.querySelector("#bq-log").textContent = `Buffer: ${belt.length}/${CAP}\n→ ${msg}`;
+          };
+          root.querySelector("#bq-put").onclick = () => {
+            if (belt.length >= CAP) draw("Queue FULL! Producer blocks automatically (backpressure!) until Consumer takes one.");
+            else { const j = id++; belt.push(j); draw(`Producer put Job #${j} onto belt.`); }
+          };
+          root.querySelector("#bq-take").onclick = () => {
+            if (belt.length === 0) draw("Queue EMPTY! Consumer blocks automatically until Producer puts an item.");
+            else { const j = belt.shift(); draw(`Consumer took Job #${j} off belt.`); }
+          };
+          draw("Conveyor belt ready (capacity = 4).");
+        }
+      },
+
+      // LAYER 4: COLLECTIONS & ATOMICS
+      {
+        id: "concurrent-hashmap",
+        layer: "data", cat: "data",
+        name: "ConcurrentHashMap",
+        pkg: "java.util.concurrent",
+        metaphor: "🗄️ Filing Cabinet with Individual Locks per Drawer (Bucket)",
+        role: "High-throughput thread-safe Map without locking the whole table",
+        tags: ["Map", "Lock Striping"],
+        desc: "Unlike `Collections.synchronizedMap` (which locks the whole map for every read/write), ConcurrentHashMap allows lock-free reads and only locks the specific hash bucket being modified.",
+        flow: ["Reads run lock-free", "Writes lock 1 bucket only", "computeIfAbsent is atomic"],
+        gotcha: "Calling `if (!map.containsKey(k)) map.put(k, v)` is NOT atomic! Always use `map.computeIfAbsent(k, ...)` or `map.merge(...)` instead.",
+        code: `var counts = new ConcurrentHashMap<String, Integer>();\ncounts.merge("hits", 1, Integer::sum); // atomic!`,
+        playground: (root) => {
+          let buckets = [0, 0, 0, 0];
+          root.innerHTML = `
+            <div style="display:flex;gap:6px;">
+              <button class="btn primary" id="chm-both">Write Bucket 1 &amp; Bucket 3 Simultaneously</button>
+              <button class="btn" id="chm-same">Both Write Bucket 1</button>
+            </div>
+            <div class="slots-row" id="chm-row"></div>
+            <div class="play-log" id="chm-log">Click above to see bucket-level concurrency.</div>`;
+          const draw = (hi, cls, msg) => {
+            root.querySelector("#chm-row").innerHTML = buckets.map((v, i) =>
+              `<div class="slot ${hi.includes(i) ? cls : ""}">Bucket ${i}<br>val: ${v}</div>`
+            ).join("");
+            root.querySelector("#chm-log").textContent = msg;
+          };
+          root.querySelector("#chm-both").onclick = () => {
+            buckets[1]++; buckets[3]++;
+            draw([1, 3], "good", "Thread A locked Bucket 1 while Thread B locked Bucket 3 — ZERO contention, true parallel writes!");
+          };
+          root.querySelector("#chm-same").onclick = () => {
+            buckets[1] += 2;
+            draw([1], "wait", "Same bucket! Thread B briefly waited for Bucket 1 only — Buckets 0, 2, 3 remained completely free.");
+          };
+          draw([], "", "4 independent hash buckets ready.");
+        }
+      },
+      {
+        id: "atomics-cas",
+        layer: "data", cat: "data",
+        name: "AtomicInteger & CAS (Lock-Free)",
+        pkg: "java.util.concurrent.atomic",
+        metaphor: "🎟️ Check-Before-You-Swap: 'Is it still 5? Okay, make it 6!'",
+        role: "Ultra-fast counters using CPU Compare-And-Swap instructions",
+        tags: ["Lock-Free", "CAS"],
+        desc: "Why is `count++` broken across threads? Because it's 3 steps (read, +1, write). `AtomicInteger` uses a single hardware CPU instruction called CAS (`compareAndSet(expected, update)`): if another thread changed the value first, it safely retries without OS thread blocking!",
+        flow: ["Read expected = 5", "CPU checks: still 5?", "Swap to 6 (or retry)"],
+        gotcha: "`volatile int` only guarantees visibility—NOT atomicity! `volatile count++` still loses updates; use `AtomicInteger` (or `LongAdder` under heavy contention).",
+        code: `AtomicInteger hits = new AtomicInteger(0);\nhits.incrementAndGet(); // lock-free CAS\n// Under huge write traffic:\nLongAdder fastHits = new LongAdder();\nfastHits.increment();`,
+        playground: (root) => {
+          let mem = 5;
+          root.innerHTML = `
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn primary" id="cas-race">Simulate CAS Race (Thread A &amp; B)</button>
+              <button class="btn" id="cas-rst">Reset to 5</button>
+            </div>
+            <div class="play-log" id="cas-log">Memory = 5. Click to watch Compare-And-Swap prevent lost updates!</div>`;
+          root.querySelector("#cas-race").onclick = () => {
+            const start = mem;
+            const afterA = start + 1;
+            const afterB = afterA + 1;
+            mem = afterB;
+            root.querySelector("#cas-log").textContent =
+              `1. Thread A & B both read expected=${start}\n` +
+              `2. Thread A wins CAS(${start} → ${afterA}) ✅ Success!\n` +
+              `3. Thread B tries CAS(${start} → ${afterA}) ❌ Saw ${afterA} != ${start}! Retries...\n` +
+              `4. Thread B retries CAS(${afterA} → ${afterB}) ✅ Success! Zero lost updates.`;
+          };
+          root.querySelector("#cas-rst").onclick = () => {
+            mem = 5;
+            root.querySelector("#cas-log").textContent = "Memory reset to 5.";
+          };
+        }
+      }
+    ];
+
+    const THREAD_STATES = [
+      {
+        name: "NEW",
+        color: "#94a3b8",
+        bg: "rgba(148,163,184,0.15)",
+        desc: "Thread object created (`new Thread(...)`), but `.start()` has not been called yet.",
+        detail: "NEW: Just a plain Java object on the heap. Calling `.run()` directly runs on the current thread—you MUST call `.start()` to launch a concurrent thread."
+      },
+      {
+        name: "RUNNABLE",
+        color: "#22c55e",
+        bg: "rgba(34,197,94,0.15)",
+        desc: "Either actively executing on a CPU core OR ready in the OS/JVM scheduler queue.",
+        detail: "RUNNABLE: In Java, 'Running' and 'Ready to run' are both called RUNNABLE. Virtual threads blocked on I/O still appear RUNNABLE/PARKED neatly without tying up an OS thread."
+      },
+      {
+        name: "BLOCKED",
+        color: "#ef4444",
+        bg: "rgba(239,68,68,0.15)",
+        desc: "Paused waiting to enter a `synchronized` monitor lock held by another thread.",
+        detail: "BLOCKED: Specifically happens on `synchronized` blocks. (Note: waiting on a `ReentrantLock` or `Semaphore` puts a thread into WAITING/TIMED_WAITING via `LockSupport.park()`)."
+      },
+      {
+        name: "WAITING",
+        color: "#eab308",
+        bg: "rgba(234,179,8,0.15)",
+        desc: "Paused indefinitely until another thread signals it (`latch.await()`, `queue.take()`, `lock.lock()`).",
+        detail: "WAITING: Consumes 0% CPU while paused. Woken up by `unlock()`, `countDown()`, `release()`, `put()`, or `Thread.interrupt()`."
+      },
+      {
+        name: "TIMED_WAITING",
+        color: "#06b6d4",
+        bg: "rgba(6,182,212,0.15)",
+        desc: "Paused with a safety deadline (`Thread.sleep(ms)`, `tryLock(1, SECONDS)`, `await(timeout)`).",
+        detail: "TIMED_WAITING: Great defensive habit—always prefer timed waits (`tryLock`, `orTimeout`) on external I/O or locks so threads don't hang forever."
+      },
+      {
+        name: "TERMINATED",
+        color: "#a855f7",
+        bg: "rgba(168,85,247,0.15)",
+        desc: "Task finished normally or exited via an uncaught exception. Cannot be restarted.",
+        detail: "TERMINATED: Thread is done. With ExecutorService or Virtual Threads, you submit a new task rather than restarting a dead Thread."
+      }
+    ];
+
+    let selectedId = "virtual-threads";
+    let activeCleanup = null;
+    let selectedState = "RUNNABLE";
+
+    const mapView = document.getElementById("mapView");
+    const guideView = document.getElementById("guideView");
+    const searchInput = document.getElementById("searchInput");
+    const catFilter = document.getElementById("catFilter");
+
+    function matches(item) {
+      const q = searchInput.value.trim().toLowerCase();
+      const f = catFilter.value;
+      const hitQ = !q || item.name.toLowerCase().includes(q) || item.metaphor.toLowerCase().includes(q) || item.role.toLowerCase().includes(q) || item.tags.some(t => t.toLowerCase().includes(q));
+      const hitF = f === "all" || item.cat === f;
+      return hitQ && hitF;
+    }
+
+    function renderMap() {
+      const stack = document.getElementById("mapStack");
+      stack.replaceChildren();
+      LAYERS.forEach((layer) => {
+        const box = document.createElement("div");
+        box.className = "layer";
+        box.innerHTML = `
+          <div class="layer-head">
+            <div class="layer-title">${layer.title}</div>
+            <div class="layer-sub">${layer.sub}</div>
+          </div>
+          <div class="nodes-grid"></div>
+        `;
+        const grid = box.querySelector(".nodes-grid");
+        UTILS.filter(u => u.layer === layer.id).forEach((u) => {
+          const btn = document.createElement("button");
+          btn.className = `api-node cat-${u.cat} ${u.id === selectedId ? "selected" : ""} ${matches(u) ? "" : "dimmed"}`;
+          btn.innerHTML = `
+            <div class="node-name">${u.name}</div>
+            <div class="node-metaphor">${u.metaphor}</div>
+            <div class="node-role">${u.role}</div>
+            <div class="node-tags">${u.tags.map(t => `<span class="mini-tag">${t}</span>`).join("")}</div>
+          `;
+          btn.onclick = () => selectUtil(u.id);
+          grid.appendChild(btn);
+        });
+        stack.appendChild(box);
+      });
+    }
+
+    function renderStates() {
+      const grid = document.getElementById("stateGrid");
+      grid.replaceChildren();
+      THREAD_STATES.forEach((st) => {
+        const card = document.createElement("div");
+        card.className = `state-card ${st.name === selectedState ? "active" : ""}`;
+        card.innerHTML = `
+          <span class="state-pill" style="color:light-dark(#0f172a, ${st.color});background:${st.bg};border:1px solid ${st.color};">${st.name}</span>
+          <div style="font-size:11.5px;color:var(--text-soft);line-height:1.45;">${st.desc}</div>
+        `;
+        card.onclick = () => {
+          selectedState = st.name;
+          renderStates();
+        };
+        grid.appendChild(card);
+      });
+      const active = THREAD_STATES.find(s => s.name === selectedState);
+      document.getElementById("stateDetail").textContent = active.detail;
+    }
+
+    function selectUtil(id) {
+      selectedId = id;
+      const u = UTILS.find(x => x.id === id);
+      if (!u) return;
+
+      if (typeof activeCleanup === "function") {
+        activeCleanup();
+        activeCleanup = null;
+      }
+
+      document.getElementById("inspBadges").innerHTML = `
+        <span class="badge b-${u.cat}">${u.pkg}</span>
+        ${u.tags.map(t => `<span class="badge b-neutral">${t}</span>`).join("")}
+      `;
+      document.getElementById("inspTitle").textContent = u.name;
+      document.getElementById("inspMetaphor").textContent = u.metaphor;
+      document.getElementById("inspSummary").textContent = u.desc;
+      document.getElementById("inspFlow").innerHTML = u.flow.map((s, i) => `
+        <div class="flow-step"><strong>STEP ${i + 1}</strong>${s}</div>
+      `).join("");
+      document.getElementById("inspGotcha").textContent = u.gotcha;
+      document.getElementById("inspCode").textContent = u.code;
+
+      const playRoot = document.getElementById("livePlayground");
+      playRoot.replaceChildren();
+      activeCleanup = u.playground(playRoot) || null;
+
+      renderMap();
+    }
+
+    document.getElementById("viewMapBtn").onclick = (e) => {
+      e.target.classList.add("active");
+      document.getElementById("viewGuideBtn").classList.remove("active");
+      mapView.classList.remove("hidden");
+      guideView.classList.add("hidden");
+    };
+    document.getElementById("viewGuideBtn").onclick = (e) => {
+      e.target.classList.add("active");
+      document.getElementById("viewMapBtn").classList.remove("active");
+      guideView.classList.remove("hidden");
+      mapView.classList.add("hidden");
+    };
+
+    [searchInput, catFilter].forEach(el => el.addEventListener("input", renderMap));
+
+    renderStates();
+    selectUtil(selectedId);
+  </script>
+  <script>
+    (() => {
+      const meta = document.querySelector('meta[name="color-scheme"]');
+      const btn = document.getElementById("themeToggle");
+      const mq = window.matchMedia("(prefers-color-scheme: dark)");
+      const apply = (val) => { meta.content = (val === "light" || val === "dark") ? val : "light dark"; };
+      if (btn) {
+        btn.addEventListener("click", () => {
+          const sys = mq.matches ? "dark" : "light";
+          const current = (meta.content === "light" || meta.content === "dark") ? meta.content : sys;
+          const target = current === "dark" ? "light" : "dark";
+          if (target === sys) {
+            try { localStorage.removeItem("color-scheme"); } catch {}
+            apply(null);
+          } else {
+            try { localStorage.setItem("color-scheme", target); } catch {}
+            apply(target);
+          }
+        });
+      }
+      window.addEventListener("storage", (e) => {
+        if (e.key === "color-scheme") apply(e.newValue);
+      });
+      if (location.protocol === "file:") {
+        document.addEventListener("click", (e) => {
+          const a = e.target.closest('a[href$=".html"]');
+          if (!a) return;
+          if (meta.content === "light" || meta.content === "dark") {
+            const url = new URL(a.href, location.href);
+            url.searchParams.set("theme", meta.content);
+            a.href = url.toString();
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

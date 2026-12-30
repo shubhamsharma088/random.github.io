@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    try {
+      const stored = localStorage.getItem("color-scheme");
+      const qp = location.protocol === "file:" ? new URLSearchParams(location.search).get("theme") : null;
+      const val = (stored === "light" || stored === "dark") ? stored : (qp === "light" || qp === "dark" ? qp : "light dark");
+      document.querySelector('meta[name="color-scheme"]').content = val;
+    } catch {}
+  </script>
+  <title>Web &amp; React — Visual Lab (Baseline 2026 + React 19)</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#f8fafc, #07090e);
+      --surface: light-dark(#ffffff, #0f131c);
+      --surface-2: light-dark(#f1f5f9, #161b28);
+      --surface-hover: light-dark(#e2e8f0, #1d2334);
+      --surface-selected: light-dark(#e0f2fe, #1f273c);
+      --dot-grid: light-dark(#cbd5e1, #181e2d);
+      --border: light-dark(#cbd5e1, #232a3b);
+      --border-hover: light-dark(#64748b, #465375);
+      --text: light-dark(#0f172a, #eef2ff);
+      --text-soft: light-dark(#334155, #cbd5e1);
+      --muted: light-dark(#475569, #8b95ad);
+      --metaphor-text: light-dark(#b45309, #fbbf24);
+      --progress-text: light-dark(#0369a1, #7dd3fc);
+      --b-web-text: light-dark(#0e7490, #67e8f9);
+      --b-react-text: light-dark(#7e22ce, #d8b4fe);
+      --b-store-text: light-dark(#15803d, #86efac);
+      --gotcha-bg: light-dark(rgba(239, 68, 68, 0.08), rgba(239, 68, 68, 0.08));
+      --gotcha-text: light-dark(#991b1b, #fecaca);
+      --quiz-ok-text: light-dark(#15803d, #86efac);
+      --quiz-bad-text: light-dark(#b91c1c, #fca5a5);
+      --card-shadow-color: light-dark(rgba(15, 23, 42, 0.08), rgba(0, 0, 0, 0.45));
+      --web: #06b6d4; --web-text: light-dark(#0e7490, #06b6d4);
+      --react: #38bdf8; --r19: #a855f7; --store: #22c55e; --warn: #f59e0b; --bad: #ef4444;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
+    :root:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
+
+    html { box-sizing: border-box; }
+    body, header, nav, main, aside, section, div, span, h1, h2, h3, p, form, a, button, input, label, dialog {
+      box-sizing: inherit;
+    }
+    html, body {
+      margin: 0; height: 100dvh; display: flex; flex-direction: column;
+      background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 13px; overflow: hidden;
+    }
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      width: 1px !important;
+      height: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+    :where(a, button, input, select, textarea):focus-visible {
+      outline: 2px solid var(--web);
+      outline-offset: 2px;
+    }
+
+    .topbar {
+      min-height: 54px; background: var(--surface); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 8px 16px; user-select: none;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 14px;
+      padding-right: 14px; border-right: 1px solid var(--border); white-space: nowrap;
+    }
+    .brand-badge {
+      width: 28px; height: 28px; border-radius: 8px;
+      background: linear-gradient(135deg, var(--web), var(--r19));
+      display: grid; place-items: center; font-size: 14px; color: #fff;
+    }
+    .home-link {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 5px 10px; border-radius: 7px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--muted); text-decoration: none;
+      font-size: 12px; font-weight: 600; white-space: nowrap; flex-shrink: 0;
+      min-block-size: 28px;
+      transition: color 0.12s, border-color 0.12s, background 0.12s;
+    }
+    .home-link:hover { color: var(--text); border-color: var(--web); background: var(--surface-hover); }
+    .home-link:focus-visible { outline: 2px solid var(--web); outline-offset: 2px; color: var(--text); }
+    .theme-toggle {
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      min-inline-size: 32px; min-block-size: 28px; padding: 5px 10px;
+      border-radius: 7px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text);
+      cursor: pointer; font-family: inherit; font-size: 12px; font-weight: 600; white-space: nowrap; flex-shrink: 0;
+      transition: border-color 0.12s, background 0.12s;
+    }
+    .theme-toggle:hover { border-color: var(--web); background: var(--surface-hover); }
+    .theme-opt-light { display: none; }
+    .theme-opt-dark { display: inline-flex; align-items: center; gap: 5px; }
+    @media (prefers-color-scheme: dark) {
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-opt-dark { display: none; }
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-opt-light { display: inline-flex; align-items: center; gap: 5px; }
+    }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-opt-dark { display: none; }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-opt-light { display: inline-flex; align-items: center; gap: 5px; }
+    .tabs { display: flex; background: var(--bg); padding: 3px; border-radius: 9px; border: 1px solid var(--border); gap: 3px; }
+    .tab-btn {
+      background: transparent; border: none; color: var(--muted); padding: 6px 12px;
+      border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 12px; font-weight: 600;
+    }
+    .tab-btn.active { background: var(--surface-2); color: var(--text); }
+    .progress-pill {
+      margin-left: auto; font-family: var(--mono); font-size: 11px;
+      background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--progress-text); padding: 4px 11px; border-radius: 999px; white-space: nowrap;
+    }
+
+    .shell { flex: 1; min-height: 0; display: grid; grid-template-columns: 278px 1fr; }
+    @media (max-width: 960px) { .shell { grid-template-columns: 220px 1fr; } }
+
+    .rail {
+      background: var(--surface); border-right: 1px solid var(--border);
+      overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .search-in {
+      width: 100%; background: var(--bg); border: 1px solid var(--border);
+      color: var(--text); border-radius: 8px; padding: 7px 10px; font-size: 12px;
+    }
+    .search-in:focus { border-color: var(--web); }
+    .group-title { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; margin: 6px 0 5px 2px; }
+    .nav-list { display: flex; flex-direction: column; gap: 5px; }
+    .nav-item {
+      background: var(--surface-2); border: 1px solid var(--border); border-left: 3px solid var(--web);
+      border-radius: 8px; padding: 8px 10px; cursor: pointer; text-align: left;
+      display: flex; flex-direction: column; gap: 2px; transition: background 0.15s;
+    }
+    .nav-item:hover { background: var(--surface-hover); }
+    .nav-item.active { background: var(--surface-selected); outline: 2px solid rgba(56, 189, 248, 0.75); }
+    .nav-item.cat-web { border-left-color: var(--web); }
+    .nav-item.cat-react { border-left-color: var(--r19); }
+    .nav-item.cat-store { border-left-color: var(--store); }
+    .nav-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .nav-name { font-weight: 700; font-size: 12px; color: var(--text); }
+    .nav-meta { font-size: 11px; color: var(--metaphor-text); }
+
+    .stage-area {
+      overflow-y: auto; padding: 18px 22px 42px;
+      background-image: radial-gradient(var(--dot-grid) 1px, transparent 1px); background-size: 22px 22px;
+    }
+    .hero-head { margin-bottom: 14px; }
+    .badges { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 5px; }
+    .badge { font-family: var(--mono); font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px; }
+    .b-web { background: rgba(6,182,212,0.16); color: var(--b-web-text); border: 1px solid rgba(6,182,212,0.4); }
+    .b-react { background: rgba(168,85,247,0.16); color: var(--b-react-text); border: 1px solid rgba(168,85,247,0.4); }
+    .b-store { background: rgba(34,197,94,0.16); color: var(--b-store-text); border: 1px solid rgba(34,197,94,0.4); }
+    .b-neutral { background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); }
+
+    h1.hero-title { margin: 0 0 4px; font-size: 22px; letter-spacing: -0.02em; }
+    .hero-metaphor { font-size: 13px; color: var(--metaphor-text); font-weight: 600; margin-bottom: 4px; }
+    .hero-desc { margin: 0; color: var(--text-soft); max-width: 80ch; line-height: 1.5; }
+
+    .lab-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      overflow: hidden; box-shadow: 0 16px 40px var(--card-shadow-color); margin-bottom: 16px;
+    }
+    .lab-toolbar {
+      background: var(--surface-2); border-bottom: 1px solid var(--border);
+      padding: 10px 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .lab-label { font-family: var(--mono); font-size: 11px; color: var(--web-text); font-weight: 700; margin-right: auto; }
+    .btn {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 7px;
+      padding: 6px 11px; font-size: 12px; font-family: inherit; cursor: pointer; font-weight: 600;
+    }
+    .btn:hover { background: var(--surface-hover); border-color: var(--border-hover); }
+    .btn.primary { background: #0891b2; border-color: #06b6d4; color: #fff; }
+    .btn.purple { background: #7e22ce; border-color: #a855f7; color: #fff; }
+    .btn.danger { background: rgba(239,68,68,0.16); border-color: #ef4444; color: var(--quiz-bad-text); }
+    .btn.toggle-on { background: rgba(34,197,94,0.16); border-color: #22c55e; color: var(--quiz-ok-text); }
+
+    .svg-wrap { color-scheme: dark; background: #080b12; padding: 12px; display: flex; flex-direction: column; align-items: center; }
+    svg.viz { width: 100%; max-width: 820px; height: 270px; display: block; overflow: visible; }
+    .narration-bar {
+      color-scheme: dark;
+      width: 100%; background: #0d121d; border-top: 1px solid var(--border);
+      padding: 10px 14px; font-family: var(--mono); font-size: 12px; color: #a5f3fc;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .pulse-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--web); flex-shrink: 0; box-shadow: 0 0 10px var(--web); }
+
+    .details-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 14px; }
+    @media (max-width: 1120px) { .details-grid { grid-template-columns: 1fr; } }
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 13px 15px; }
+    .panel-title { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; margin: 0 0 10px; }
+
+    .code-lines {
+      color-scheme: dark;
+      background: #06080d; color: #e2e8f0; border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 0; font-family: var(--mono); font-size: 12px; line-height: 1.65; overflow-x: auto;
+    }
+    .code-line { padding: 0 12px; display: flex; gap: 10px; border-left: 3px solid transparent; transition: background 0.2s, border-color 0.2s; white-space: pre; }
+    .code-line.active-line { background: rgba(56, 189, 248, 0.16); border-left-color: var(--react); color: #fff; }
+    .ln { color: #475569; user-select: none; width: 18px; text-align: right; flex-shrink: 0; }
+
+    .steps-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    .step-box { flex: 1; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px; font-size: 11.5px; line-height: 1.35; }
+    .step-box strong { display: block; font-size: 10px; color: var(--web-text); font-family: var(--mono); margin-bottom: 3px; }
+    .gotcha-box { background: var(--gotcha-bg); border: 1px solid rgba(239,68,68,0.3); border-radius: 8px; padding: 10px; font-size: 12px; color: var(--gotcha-text); line-height: 1.45; }
+
+    .quiz-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; max-width: 780px; margin-bottom: 14px; }
+    .quiz-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .quiz-opt {
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+      border-radius: 8px; padding: 10px 12px; text-align: left; cursor: pointer; font-family: inherit; font-size: 12px; font-weight: 600;
+    }
+    .quiz-opt:hover { border-color: var(--web); }
+    .quiz-opt.right { background: rgba(34,197,94,0.18); border-color: var(--store); color: var(--quiz-ok-text); }
+    .quiz-opt.wrong { background: rgba(239,68,68,0.18); border-color: var(--bad); color: var(--quiz-bad-text); }
+
+    .hidden { display: none !important; }
+    .svg-txt { font-family: var(--sans); fill: #e2e8f0; }
+    .svg-mono { font-family: var(--mono); fill: #94a3b8; }
+    @media (prefers-reduced-motion: no-preference) {
+      .nav-item { transition: transform 0.1s, background 0.15s; }
+      .nav-item:hover { transform: translateX(2px); }
+      .anim-move { transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="home-link" href="./index.html" aria-label="Back to all visual models"><span aria-hidden="true">←</span> Home</a>
+    <div class="brand">
+      <div class="brand-badge" aria-hidden="true">⚛</div>
+      <span>Web &amp; React Visual Lab</span>
+    </div>
+
+    <nav class="tabs" aria-label="Views">
+      <button type="button" id="tabLab" class="tab-btn active">1. Interactive Visual Lab</button>
+      <button type="button" id="tabPipeline" class="tab-btn">2. Browser + React Frame Pipeline</button>
+      <button type="button" id="tabQuiz" class="tab-btn">3. Pick-the-Tool Challenge</button>
+    </nav>
+
+    <div id="progressPill" class="progress-pill">Explored: 1 / 10</div>
+    <button type="button" class="theme-toggle" id="themeToggle">
+      <span class="theme-opt-dark"><span aria-hidden="true">🌙</span><span>Dark</span><span class="visually-hidden"> theme</span></span>
+      <span class="theme-opt-light"><span aria-hidden="true">☀️</span><span>Light</span><span class="visually-hidden"> theme</span></span>
+    </button>
+  </header>
+
+  <div class="shell">
+    <aside class="rail">
+      <label class="visually-hidden" for="searchInput">Filter visual labs</label>
+      <input id="searchInput" class="search-in" type="search" placeholder="Filter (e.g. Anchor, Optimistic, Zustand)..." />
+      <div id="curriculumList"></div>
+    </aside>
+
+    <main class="stage-area">
+      <!-- TAB 1 -->
+      <section id="labView">
+        <div class="hero-head">
+          <div id="heroBadges" class="badges"></div>
+          <h1 id="heroTitle" class="hero-title"></h1>
+          <div id="heroMetaphor" class="hero-metaphor"></div>
+          <p id="heroDesc" class="hero-desc"></p>
+        </div>
+
+        <div class="lab-card">
+          <div id="labToolbar" class="lab-toolbar"></div>
+          <div class="svg-wrap"><svg id="labSvg" class="viz" viewBox="0 0 800 265"></svg></div>
+          <div class="narration-bar"><span class="pulse-dot"></span><span id="narrationText">Ready.</span></div>
+        </div>
+
+        <div class="details-grid">
+          <div class="panel">
+            <h3 class="panel-title">Synchronized Code (Active Line Glows!)</h3>
+            <div id="codeLines" class="code-lines"></div>
+          </div>
+          <div class="panel">
+            <h3 class="panel-title">Mental Model &amp; Common Pitfall</h3>
+            <div id="stepsRow" class="steps-row"></div>
+            <div id="gotchaBox" class="gotcha-box"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: FRAME PIPELINE -->
+      <section id="pipelineView" class="hidden">
+        <div class="hero-head">
+          <h1 class="hero-title">Unified Browser + React Frame Pipeline</h1>
+          <p class="hero-desc">Step a single user click through Browser Events, React Render, Commit, `useLayoutEffect`, GPU Paint, and `useEffect`.</p>
+        </div>
+        <div class="lab-card">
+          <div class="lab-toolbar">
+            <span class="lab-label">STEP THROUGH ONE 16.6ms FRAME:</span>
+            <button class="btn primary" id="ppNext">Next Phase →</button>
+            <button class="btn" id="ppPlay">▶ Auto-Play</button>
+            <button class="btn" id="ppReset">↺ Reset</button>
+          </div>
+          <div class="svg-wrap"><svg id="pipelineSvg" class="viz" viewBox="0 0 800 270"></svg></div>
+          <div class="narration-bar"><span class="pulse-dot"></span><span id="ppNarration">Phase 1: User Click / Navigation Event arrives.</span></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: QUIZ -->
+      <section id="quizView" class="hidden">
+        <div class="hero-head">
+          <h1 class="hero-title">Pick the Right Web or React Tool</h1>
+          <p class="hero-desc">Score: <strong id="quizScore" style="color:var(--b-web-text)">0 / 6</strong></p>
+        </div>
+        <div id="quizContainer"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const GROUPS = [
+      { id: "web", label: "1. Modern Web & Browser (Baseline 2026)" },
+      { id: "react", label: "2. React 19 Hooks & Rendering" },
+      { id: "store", label: "3. State Management Architectures" }
+    ];
+
+    const UTILS = [
+      // 1. EVENT LOOP VS COMPOSITOR
+      {
+        id: "event-loop-gpu",
+        group: "web",
+        pkg: "Baseline 2026 • Rendering Engine",
+        name: "Main Thread vs GPU Compositor",
+        metaphor: "🛣️ Express GPU Flyover vs Congested City Main Street",
+        desc: "JS, React renders, and `onscroll` handlers share ONE Main Thread. Baseline 2026 Scroll-Driven Animations & View Transitions run on the separate GPU Compositor thread—staying 60/120fps even when JS is busy.",
+        steps: ["JS tasks block Main Thread", "Compositor reads scroll directly", "60fps transforms skip Layout"],
+        gotcha: "Animating `top`/`left`/`width` forces Layout on the Main Thread! Animate `transform` & `opacity` or use `animation-timeline: scroll()`.",
+        code: [
+          "// ❌ Main Thread jank (runs JS every scroll pixel):",
+          "window.onscroll = () => bar.style.width = pct + '%';",
+          "// ✅ Baseline 2026 GPU Compositor (zero JS!):",
+          ".progress {",
+          "  animation: scaleX linear;",
+          "  animation-timeline: scroll(root);",
+          "}"
+        ],
+        mount(toolbar, svg, narrate, highlight) {
+          let mode = "gpu", timers = [];
+          const clearAll = () => { timers.forEach(clearTimeout); timers = []; };
+          toolbar.innerHTML = `
+            <span class="lab-label">THREAD: <strong id="el-lbl">GPU COMPOSITOR</strong></span>
+            <button class="btn toggle-on" id="el-tog">Compare: Main-Thread onscroll</button>
+            <button class="btn primary" id="el-run">▶ Scroll While Heavy JS Runs!</button>
+          `;
+          const draw = (mainBusy, barX, status) => {
+            svg.innerHTML = `
+              <rect x="25" y="25" width="750" height="92" rx="10" fill="#111827" stroke="${mainBusy ? "#ef4444" : "#334155"}" stroke-width="2"/>
+              <text x="45" y="50" class="svg-mono" font-size="11" fill="${mainBusy ? "#fca5a5" : "#94a3b8"}">MAIN THREAD (1 Lane: JS + React + Style + Layout)</text>
+              <rect x="45" y="65" width="${mainBusy ? 520 : 110}" height="34" rx="6" fill="${mainBusy ? "#7f1d1d" : "#1e293b"}" stroke="${mainBusy ? "#ef4444" : "#475569"}"/>
+              <text x="60" y="87" class="svg-mono" font-size="11" fill="#fff">${mainBusy ? "🔥 HEAVY JS TASK (Blocking 600ms!)" : "Idle / Light JS"}</text>
+
+              <rect x="25" y="140" width="750" height="95" rx="10" fill="#0d1724" stroke="#06b6d4" stroke-width="2"/>
+              <text x="45" y="165" class="svg-mono" font-size="11" fill="#67e8f9">GPU COMPOSITOR THREAD (Scroll-Driven / View Transitions)</text>
+              <rect x="45" y="182" width="710" height="28" rx="6" fill="#090b10" stroke="#334155"/>
+              <rect class="anim-move" x="45" y="182" width="${barX}" height="28" rx="6" fill="${status === "jank" ? "#ef4444" : "#22c55e"}"/>
+              <text x="400" y="201" text-anchor="middle" class="svg-mono" font-size="11" fill="#fff">${status === "jank" ? "STALLED AT 0fps!" : barX > 60 ? "SMOOTH 120fps!" : "Progress Bar"}</text>
+            `;
+          };
+          draw(false, 40, "ok"); highlight([3,4,5]);
+          toolbar.querySelector("#el-tog").onclick = (e) => {
+            clearAll(); mode = mode === "gpu" ? "main" : "gpu";
+            toolbar.querySelector("#el-lbl").textContent = mode === "gpu" ? "GPU COMPOSITOR" : "MAIN THREAD JS";
+            e.target.textContent = mode === "gpu" ? "Compare: Main-Thread onscroll" : "Switch to GPU Compositor";
+            e.target.classList.toggle("toggle-on", mode === "gpu");
+            draw(false, 40, "ok"); highlight(mode === "gpu" ? [3,4,5] : [1]);
+          };
+          toolbar.querySelector("#el-run").onclick = () => {
+            clearAll();
+            if (mode === "main") {
+              highlight([1]);
+              draw(true, 40, "jank");
+              narrate("Main Thread frozen by heavy JS! `window.onscroll` cannot fire — progress bar JANKED!");
+              timers.push(setTimeout(() => { draw(false, 680, "ok"); narrate("Heavy JS finished → bar suddenly teleported to the end."); }, 1200));
+            } else {
+              highlight([4, 5]);
+              draw(true, 360, "ok");
+              narrate("Main Thread is blocked, YET GPU Compositor kept animating smoothly at 120fps!");
+              timers.push(setTimeout(() => { draw(false, 710, "ok"); narrate("Smooth finish with ZERO dropped frames!"); }, 900));
+            }
+          };
+          return clearAll;
+        }
+      },
+
+      // 2. TOP LAYER & POPOVER
+      {
+        id: "top-layer-popover",
+        group: "web",
+        pkg: "Baseline 2025/2026 • HTML Top Layer",
+        name: "Popover API, Invokers & Top Layer",
+        metaphor: "🚁 Helicopter Flying Above All Skyscrapers (Escapes z-index)",
+        desc: "Old modals/menus get clipped by `overflow: hidden` or lose `z-index` wars. `[popover]` and `<dialog>` promote elements into the browser's Top Layer — plus `commandfor` triggers them with zero JS!",
+        steps: ["Click commandfor / popovertarget", "Promoted to Top Layer", "Esc / outside-click dismisses"],
+        gotcha: "Don't add `z-index: 99999` to a `[popover]`—it's already in a separate browser plane above the entire `<html>` stacking context!",
+        code: [
+          "<div class=\"card\" style=\"overflow: hidden\">",
+          "  <button commandfor=\"menu\" command=\"toggle-popover\">",
+          "    Open Menu",
+          "  </button>",
+          "  <div id=\"menu\" popover>Escapes overflow:hidden!</div>",
+          "</div>"
+        ],
+        mount(toolbar, svg, narrate, highlight) {
+          let mode = "top", open = false;
+          toolbar.innerHTML = `
+            <span class="lab-label">STACKING: <strong id="tp-lbl">TOP LAYER</strong></span>
+            <button class="btn toggle-on" id="tp-tog">Compare: Old z-index:9999</button>
+            <button class="btn primary" id="tp-open">Toggle Menu</button>
+          `;
+          const draw = () => {
+            svg.innerHTML = `
+              <!-- Top Layer Plane -->
+              <rect x="20" y="14" width="760" height="58" rx="10" fill="rgba(168,85,247,0.08)" stroke="#a855f7" stroke-dasharray="5,4"/>
+              <text x="36" y="36" class="svg-mono" font-size="11" fill="#d8b4fe">BROWSER TOP LAYER (Above ALL z-index &amp; overflow:hidden)</text>
+
+              <!-- Overflow hidden parent card -->
+              <rect x="130" y="100" width="320" height="125" rx="10" fill="#111827" stroke="#f59e0b" stroke-width="2"/>
+              <text x="148" y="122" class="svg-mono" font-size="11" fill="#fde047">&lt;div style="overflow: hidden"&gt;</text>
+              <rect x="160" y="150" width="130" height="36" rx="7" fill="#1e293b" stroke="#38bdf8"/>
+              <text x="225" y="172" text-anchor="middle" class="svg-mono" font-size="11" fill="#fff">Open Menu</text>
+
+              <!-- Sibling card with z-index -->
+              <rect x="490" y="100" width="230" height="125" rx="10" fill="#181c28" stroke="#475569" stroke-width="2"/>
+              <text x="605" y="145" text-anchor="middle" class="svg-mono" font-size="11" fill="#94a3b8">Sidebar (z-index: 50)</text>
+
+              ${open && mode === "old" ? `
+                <rect x="275" y="138" width="175" height="87" rx="6" fill="#7f1d1d" stroke="#ef4444" stroke-width="2"/>
+                <text x="362" y="175" text-anchor="middle" class="svg-mono" font-size="11" fill="#fca5a5">CLIPPED! ✂️</text>
+                <text x="362" y="195" text-anchor="middle" class="svg-mono" font-size="10" fill="#fecaca">Trapped inside overflow!</text>
+              ` : ""}
+              ${open && mode === "top" ? `
+                <rect x="260" y="28" width="250" height="72" rx="10" fill="#3b0764" stroke="#c084fc" stroke-width="2.5"/>
+                <text x="385" y="58" text-anchor="middle" class="svg-mono" font-size="12" fill="#fff">✨ Native [popover] Menu</text>
+                <text x="385" y="79" text-anchor="middle" class="svg-mono" font-size="10" fill="#e9d5ff">Click outside or Esc closes!</text>
+              ` : ""}
+            `;
+          };
+          draw(); highlight([1,4]);
+          toolbar.querySelector("#tp-tog").onclick = (e) => {
+            mode = mode === "top" ? "old" : "top";
+            toolbar.querySelector("#tp-lbl").textContent = mode === "top" ? "TOP LAYER" : "OLD DIV (CLIPPED)";
+            e.target.textContent = mode === "top" ? "Compare: Old z-index:9999" : "Switch to Top Layer [popover]";
+            e.target.classList.toggle("toggle-on", mode === "top");
+            draw();
+          };
+          toolbar.querySelector("#tp-open").onclick = () => {
+            open = !open;
+            highlight(open ? [4] : [1]);
+            draw();
+            narrate(open ? (mode === "top" ? "Promoted to Top Layer! Escaped overflow:hidden completely." : "Old div got clipped at the parent card's border!") : "Closed.");
+          };
+        }
+      },
+
+      // 3. CSS ANCHOR POSITIONING
+      {
+        id: "css-anchor",
+        group: "web",
+        pkg: "Baseline 2026 • CSS Layout",
+        name: "CSS Anchor Positioning",
+        metaphor: "🧲 Smart Magnet Tooltip That Auto-Flips Near Screen Edges",
+        desc: "Tethers floating tooltips/menus to any anchor element purely in CSS (`anchor-name` + `position-anchor`), and automatically flips sides via `position-try-fallbacks` when nearing viewport edges!",
+        steps: ["Tag trigger anchor-name: --btn", "Attach position-area: top", "Auto-flip with position-try"],
+        gotcha: "Remember `position: fixed` (or `absolute`) on the floating element—`position-anchor` doesn't apply to `position: static`.",
+        code: [
+          ".trigger { anchor-name: --btn; }",
+          ".tooltip {",
+          "  position: fixed;",
+          "  position-anchor: --btn;",
+          "  position-area: top;",
+          "  position-try-fallbacks: flip-block; // Auto-flips if near top!",
+          "}"
+        ],
+        mount(toolbar, svg, narrate, highlight) {
+          let nearTop = false;
+          toolbar.innerHTML = `
+            <span class="lab-label">COLLISION DETECTION IN CSS</span>
+            <button class="btn primary" id="an-move">↕ Move Button Near Top Edge</button>
+          `;
+          const draw = () => {
+            const btnY = nearTop ? 36 : 165;
+            const tipY = nearTop ? 92 : 104;
+            svg.innerHTML = `
+              <rect x="60" y="14" width="680" height="236" rx="10" fill="#0d1322" stroke="#334155"/>
+              <text x="80" y="34" class="svg-mono" font-size="10" fill="#64748b">VIEWPORT BOUNDARY</text>
+
+              <g class="anim-move" style="transform:translate(310px, ${btnY}px)">
+                <rect width="180" height="44" rx="8" fill="#1e293b" stroke="#06b6d4" stroke-width="2"/>
+                <text x="90" y="27" text-anchor="middle" class="svg-mono" font-size="12" fill="#fff">anchor-name: --btn</text>
+              </g>
+
+              <g class="anim-move" style="transform:translate(275px, ${tipY}px)">
+                <rect width="250" height="48" rx="8" fill="${nearTop ? "#14532d" : "#0e7490"}" stroke="${nearTop ? "#22c55e" : "#22d3ee"}" stroke-width="2"/>
+                <text x="125" y="22" text-anchor="middle" class="svg-mono" font-size="11" fill="#fff">${nearTop ? "Flipped BELOW! (flip-block)" : "position-area: top"}</text>
+                <text x="125" y="39" text-anchor="middle" class="svg-mono" font-size="10" fill="#cbd5e1">Zero Popper.js / JS math!</text>
+              </g>
+            `;
+          };
+          draw(); highlight([4]);
+          toolbar.querySelector("#an-move").onclick = () => {
+            nearTop = !nearTop;
+            highlight(nearTop ? [5] : [4]);
+            draw();
+            narrate(nearTop ? "Button hit top viewport edge → CSS engine automatically flipped tooltip below via flip-block!" : "Plenty of room above → tooltip sits at default `position-area: top`.");
+          };
+        }
+      },
+
+      // 4. NAVIGATION API
+      {
+        id: "navigation-api",
+        group: "web",
+        pkg: "Baseline 2026 • SPA Routing",
+        name: "Navigation API & URLPattern",
+        metaphor: "🚦 Central Air-Traffic Tower Replacing 100 Link Listeners",
+        desc: "Catches every click, form, and Back/Forward gesture in one `navigate` event, lets you swap SPA views cleanly with `e.intercept()`, and gives you a real `navigation.entries()` history list.",
+        steps: ["Click / Back fires NavigateEvent", "URLPattern extracts :id", "e.intercept() renders in-place"],
+        gotcha: "Check `if (!e.canIntercept || e.hashChange) return;` first so external links and anchor `#jumps` still behave normally.",
+        code: [
+          "const route = new URLPattern({ pathname: \"/item/:id\" });",
+          "navigation.addEventListener(\"navigate\", (e) => {",
+          "  if (!e.canIntercept) return;",
+          "  const match = route.exec(e.destination.url);",
+          "  if (match) e.intercept({ handler: () => render(match) });",
+          "});"
+        ],
+        mount(toolbar, svg, narrate, highlight) {
+          let entries = ["/home", "/items"], activeIdx = 1, timers = [];
+          const clearAll = () => { timers.forEach(clearTimeout); timers = []; };
+          toolbar.innerHTML = `
+            <span class="lab-label">CENTRAL SPA INTERCEPTOR</span>
+            <button class="btn primary" id="nv-go">Click &lt;a href="/item/42"&gt;</button>
+            <button class="btn" id="nv-back">← Browser Back</button>
+          `;
+          const draw = (status) => {
+            svg.innerHTML = `
+              <rect x="30" y="30" width="210" height="75" rx="10" fill="#111827" stroke="#06b6d4" stroke-width="2"/>
+              <text x="135" y="60" text-anchor="middle" class="svg-mono" font-size="11" fill="#fff">User Navigation</text>
+              <text x="135" y="82" text-anchor="middle" class="svg-mono" font-size="10" fill="#67e8f9">${status}</text>
+
+              <line x1="240" y1="68" x2="310" y2="68" stroke="#06b6d4" stroke-width="2"/>
+
+              <rect x="310" y="30" width="450" height="75" rx="10" fill="#0d1322" stroke="#a855f7" stroke-width="2"/>
+              <text x="535" y="57" text-anchor="middle" class="svg-mono" font-size="11" fill="#e9d5ff">NavigateEvent + URLPattern("/item/:id")</text>
+              <text x="535" y="80" text-anchor="middle" class="svg-mono" font-size="10" fill="#c084fc">e.intercept() → No full-page reload!</text>
+
+              <text x="35" y="145" class="svg-mono" font-size="11" fill="#94a3b8">navigation.entries() HISTORY STACK:</text>
+              ${entries.map((u, i) => `
+                <rect x="${35 + i * 185}" y="160" width="168" height="58" rx="8" fill="${i === activeIdx ? "#0e7490" : "#111827"}" stroke="${i === activeIdx ? "#22d3ee" : "#334155"}" stroke-width="2"/>
+                <text x="${119 + i * 185}" y="193" text-anchor="middle" class="svg-mono" font-size="12" fill="#fff">${u}</text>
+              `).join("")}
+            `;
+          };
+          draw("At /items"); highlight([1]);
+          toolbar.querySelector("#nv-go").onclick = () => {
+            clearAll();
+            if (!entries.includes("/item/42")) entries.push("/item/42");
+            activeIdx = entries.length - 1;
+            highlight([3, 4]);
+            draw("Matched { id: '42' } ✓");
+            narrate("Intercepted `/item/42`! Browser spinner & a11y announcements handled natively while SPA rendered.");
+          };
+          toolbar.querySelector("#nv-back").onclick = () => {
+            if (activeIdx > 0) activeIdx--;
+            highlight([1, 4]);
+            draw("Back → " + entries[activeIdx]);
+            narrate(`Back button fired the SAME 'navigate' listener — navigated cleanly to ${entries[activeIdx]}.`);
+          };
+          return clearAll;
+        }
+      },
+
+      // 5. REACT RENDER -> COMMIT -> PAINT -> EFFECTS
+      {
+        id: "layout-vs-effect",
+        group: "react",
+        pkg: "React Core • Frame Timing",
+        name: "useLayoutEffect vs useEffect",
+        metaphor: "🎨 Fixing Framing BEFORE Unveiling the Painting vs After",
+        desc: "`useLayoutEffect` runs synchronously after DOM write and BEFORE the browser paints pixels (zero flicker!). `useEffect` runs AFTER paint so network/subscriptions never delay visual feedback.",
+        steps: ["DOM Commit writes nodes", "useLayoutEffect runs pre-paint", "Paint → then useEffect runs"],
+        gotcha: "Never fetch APIs in `useLayoutEffect` (blocks paint!). Only use it for synchronous DOM measurements (`getBoundingClientRect`).",
+        code: [
+          "// 1. React writes DOM nodes (not painted yet!)",
+          "useLayoutEffect(() => {              // 2. PRE-PAINT (Sync)",
+          "  pos = ref.current.getBoundingClientRect().height;",
+          "}, []);",
+          "// 3. Browser Paints Pixels to Screen",
+          "useEffect(() => {                    // 4. POST-PAINT (Async)",
+          "  const sub = socket.connect();",
+          "  return () => sub.close();",
+          "}, []);"
+        ],
+        mount(toolbar, svg, narrate, highlight) {
+          let timers = [];
+          const clearAll = () => { timers.forEach(clearTimeout); timers = []; };
+          toolbar.innerHTML = `
+            <span class="lab-label">TOOLTIP PLACEMENT TIMING</span>
+            <button class="btn danger" id="le-bad">▶ Measure in useEffect (Flickers!)</button>
+            <button class="btn primary" id="le-good">▶ Measure in useLayoutEffect (Clean!)</button>
+          `;
+          const draw = (phase, boxX, paintedText) => {
+            svg.innerHTML = `
+              ${["Commit DOM", "useLayoutEffect", "BROWSER PAINT", "useEffect"].map((lbl, i) => `
+                <rect x="${30 + i * 190}" y="25" width="168" height="44" rx="8" fill="${phase === i ? "#0e7490" : "#111827"}" stroke="${phase === i ? "#22d3ee" : "#334155"}" stroke-width="2"/>
+                <text x="${114 + i * 190}" y="52" text-anchor="middle" class="svg-mono" font-size="11" fill="#fff">${lbl}</text>
+              `).join("")}
+
+              <rect x="100" y="105" width="600" height="125" rx="12" fill="#0d1322" stroke="#334155"/>
+              <text x="400" y="130" text-anchor="middle" class="svg-mono" font-size="11" fill="#94a3b8">USER SCREEN (${paintedText})</text>
+              <g class="anim-move" style="transform:translate(${boxX}px, 152px)">
+                <rect width="150" height="44" rx="8" fill="#38bdf8"/>
+                <text x="75" y="27" text-anchor="middle" class="svg-mono" font-size="12" fill="#05080f" font-weight="700">Tooltip</text>
+              </g>
+            `;
+          };
+          draw(-1, 130, "Waiting..."); highlight([0]);
+          toolbar.querySelector("#le-bad").onclick = () => {
+            clearAll();
+            highlight([4]);
+            draw(2, 130, "FRAME 1 PAINTED AT WRONG X=0! 👀");
+            narrate("useEffect waited until AFTER Paint — user briefly saw Tooltip at wrong spot (x=0)!");
+            timers.push(setTimeout(() => {
+              highlight([5]);
+              draw(3, 500, "FRAME 2 JUMPED TO X=500 (FLICKER!)");
+              narrate("Now useEffect ran and moved it → visible 1-frame jump!");
+            }, 950));
+          };
+          toolbar.querySelector("#le-good").onclick = () => {
+            clearAll();
+            highlight([1, 2]);
+            draw(1, 500, "Pre-paint adjustment (invisible yet)");
+            narrate("useLayoutEffect measured and moved Tooltip to x=500 BEFORE Paint!");
+            timers.push(setTimeout(() => {
+              highlight([4]);
+              draw(2, 500, "PAINTED ONCE AT PERFECT X=500! ✨");
+              narrate("Browser painted the final position on Frame 1 — ZERO flicker!");
+            }, 850));
+          };
+          return clearAll;
+        }
+      },
+
+      // 6. REACT 19 OPTIMISTIC & ACTION STATE
+      {
+        id: "use-optimistic",
+        group: "react",
+        pkg: "React 19 • Async Actions",
+        name: "useOptimistic & useActionState",
+        metaphor: "⚡ Instant UI Speculation with Automatic Safety Rollback",
+        desc: "`useOptimistic` shows the expected UI immediately while an async server action is in-flight, and automatically reconciles (or rolls back!) when the action settles.",
+        steps: ["addOptimistic(1) updates UI", "Async action hits server", "Settles → true state or rollback"],
+        gotcha: "Only call `addOptimistic` inside a React Transition or `<form action={...}>`.",
+        code: [
+          "const [optLikes, addOpt] = useOptimistic(likes, (s, d) => s + d);",
+          "async function handleLike() {",
+          "  addOpt(1);                         // 1. Instant UI update!",
+          "  await saveLikeOnServer();          // 2. Network in flight...",
+          "}                                    // 3. Auto-sync or rollback!"
+        ],
+        mount(toolbar, svg, narrate, highlight) {
+          let serverLikes = 10, uiLikes = 10, timers = [];
+          const clearAll = () => { timers.forEach(clearTimeout); timers = []; };
+          toolbar.innerHTML = `
+            <span class="lab-label">SPECULATIVE UI</span>
+            <button class="btn purple" id="op-ok">♥ Click Like (Server OK)</button>
+            <button class="btn danger" id="op-err">♥ Click Like (Server Fails 500!)</button>
+          `;
+          const draw = (pktX, pktCol, status) => {
+            svg.innerHTML = `
+              <rect x="45" y="70" width="215" height="120" rx="12" fill="#111827" stroke="#a855f7" stroke-width="2"/>
+              <text x="152" y="102" text-anchor="middle" class="svg-mono" font-size="11" fill="#d8b4fe">REACT UI (useOptimistic)</text>
+              <text x="152" y="150" text-anchor="middle" class="svg-txt" font-size="32" font-weight="800" fill="#fff">♥ ${uiLikes}</text>
+
+              <line x1="260" y1="130" x2="540" y2="130" stroke="#334155" stroke-width="3" stroke-dasharray="5,4"/>
+              ${pktX !== null ? `<circle class="anim-move" cx="${pktX}" cy="130" r="12" fill="${pktCol}" stroke="#fff" stroke-width="2"/>` : ""}
+              <text x="400" y="105" text-anchor="middle" class="svg-mono" font-size="11" fill="#94a3b8">${status}</text>
+
+              <rect x="540" y="70" width="215" height="120" rx="12" fill="#0d1322" stroke="#22c55e" stroke-width="2"/>
+              <text x="647" y="102" text-anchor="middle" class="svg-mono" font-size="11" fill="#86efac">SERVER DATABASE</text>
+              <text x="647" y="150" text-anchor="middle" class="svg-txt" font-size="32" font-weight="800" fill="#86efac">♥ ${serverLikes}</text>
+            `;
+          };
+          draw(null, "", "Idle"); highlight([0]);
+          const run = (fail) => {
+            clearAll();
+            uiLikes = serverLikes + 1;
+            highlight([2, 3]);
+            draw(310, "#a855f7", "Request flying to server...");
+            narrate(`0ms: UI jumped optimistically to ♥ ${uiLikes} while network request is in flight!`);
+            timers.push(setTimeout(() => {
+              if (fail) {
+                uiLikes = serverLikes;
+                highlight([4]);
+                draw(280, "#ef4444", "HTTP 500! Rolled back!");
+                narrate(`Server returned 500! React automatically rolled UI back to true ♥ ${serverLikes}.`);
+              } else {
+                serverLikes++;
+                uiLikes = serverLikes;
+                highlight([4]);
+                draw(null, "", "Confirmed ✓");
+                narrate(`Server saved ♥ ${serverLikes}! Optimistic UI seamlessly became committed state.`);
+              }
+            }, 1100));
+          };
+          toolbar.querySelector("#op-ok").onclick = () => run(false);
+          toolbar.querySelector("#op-err").onclick = () => run(true);
+          return clearAll;
+        }
+      },
+
+      // 7. USE TRANSITION
+      {
+        id: "use-transition",
+        group: "react",
+        pkg: "React 19 • Concurrency",
+        name: "useTransition (Interruptible Renders)",
+        metaphor: "🚑 Urgent Siren Lane vs Background Freight Lane",
+        desc: "Splits urgent updates (typing keys) from heavy updates (filtering 5,000 cards). During `startTransition`, React yields every ~5ms so typing never stutters!",
+        steps: ["Urgent setInput() paints now", "Heavy render runs in chunks", "New keystroke interrupts cleanly"],
+        gotcha: "Never wrap the controlled `<input value={text}>` state itself inside `startTransition`—only wrap the slow downstream list state.",
+        code: [
+          "const [isPending, startTransition] = useTransition();",
+          "function onType(next) {",
+          "  setQuery(next);                    // Urgent: 0ms input!",
+          "  startTransition(() => {",
+          "    setFilter(next);                 // Interruptible background!",
+          "  });",
+          "}"
+        ],
+        mount(toolbar, svg, narrate, highlight) {
+          let mode = "trans", timers = [];
+          const clearAll = () => { timers.forEach(clearTimeout); timers = []; };
+          toolbar.innerHTML = `
+            <span class="lab-label">MODE: <strong id="tr-lbl">useTransition</strong></span>
+            <button class="btn toggle-on" id="tr-tog">Compare: Blocking setState</button>
+            <button class="btn primary" id="tr-go">⌨️ Simulate Rapid Typing ("abc")</button>
+          `;
+          const draw = (inp, list, lag) => {
+            svg.innerHTML = `
+              <rect x="40" y="35" width="320" height="80" rx="10" fill="#111827" stroke="${lag ? "#ef4444" : "#22c55e"}" stroke-width="2"/>
+              <text x="60" y="62" class="svg-mono" font-size="11" fill="#94a3b8">URGENT: &lt;input value="${inp}" /&gt;</text>
+              <text x="60" y="92" class="svg-mono" font-size="13" fill="${lag ? "#fca5a5" : "#86efac"}">${lag ? "🥶 INPUT FROZEN!" : "⚡ 0ms Keystroke Response"}</text>
+
+              <rect x="40" y="138" width="720" height="92" rx="10" fill="#0d1322" stroke="#a855f7" stroke-width="2"/>
+              <text x="60" y="166" class="svg-mono" font-size="11" fill="#d8b4fe">HEAVY 5,000-ROW LIST FILTER</text>
+              <text x="60" y="198" class="svg-mono" font-size="13" fill="#fff">${list}</text>
+            `;
+          };
+          draw("", "Showing 5,000 items", false); highlight([2,4]);
+          toolbar.querySelector("#tr-tog").onclick = (e) => {
+            clearAll(); mode = mode === "trans" ? "block" : "trans";
+            toolbar.querySelector("#tr-lbl").textContent = mode === "trans" ? "useTransition" : "Blocking Render";
+            e.target.textContent = mode === "trans" ? "Compare: Blocking setState" : "Switch to useTransition";
+            e.target.classList.toggle("toggle-on", mode === "trans");
+            draw("", "Showing 5,000 items", false);
+          };
+          toolbar.querySelector("#tr-go").onclick = () => {
+            clearAll();
+            if (mode === "block") {
+              highlight([2]);
+              draw("...", "🔥 Synchronous 400ms render blocking browser!", true);
+              narrate("Typing froze! Browser couldn't paint 'a', 'b', 'c' until the entire 5,000-row render finished.");
+              timers.push(setTimeout(() => { draw("abc", "Filtered 'abc' (after jank)", false); }, 1200));
+            } else {
+              highlight([2, 4]);
+              draw("a", "Chunking 'a'... (yielded to next keystroke!)", false);
+              timers.push(setTimeout(() => draw("ab", "Aborted 'a', chunking 'ab'... (isPending: true)", false), 400));
+              timers.push(setTimeout(() => draw("abc", "Aborted 'ab', rendering 'abc'...", false), 800));
+              timers.push(setTimeout(() => { draw("abc", "✅ Committed final filtered list for 'abc'!", false); narrate("Input stayed 60fps while React aborted stale renders and committed only 'abc'!"); }, 1350));
+            }
+          };
+          return clearAll;
+        }
+      },
+
+      // 8. CONTEXT VS ZUSTAND / JOTAI TREE
+      {
+        id: "context-vs-zustand",
+        group: "store",
+        pkg: "Global Client State",
+        name: "Naive Context vs Zustand / Jotai",
+        metaphor: "📢 Megaphone (Wakes Everyone) vs 🎯 Direct Walkie-Talkie",
+        desc: "Passing a big `{ cart, theme, user }` object through React Context re-renders EVERY consumer whenever any field changes. Zustand selectors & Jotai atoms use `useSyncExternalStore` / atom graphs so ONLY the component reading that slice updates!",
+        steps: ["Store state mutates", "Selector diffs specific slice", "Only matching nodes render"],
+        gotcha: "Keep React Context for low-frequency dependency injection (Theme, Locale, Auth)—never put fast-changing state in a single giant Context.",
+        code: [
+          "// ❌ Naive Context: Header & Sidebar re-render too!",
+          "const { cart } = useContext(AppContext);",
+          "// ✅ Zustand Selector / Jotai Atom:",
+          "const cart = useStore((s) => s.cart);",
+          "// Only <CartBadge /> subscribes to s.cart!"
+        ],
+        mount(toolbar, svg, narrate, highlight) {
+          let mode = "zustand", cart = 0, renders = { app: 1, head: 1, side: 1, cart: 1 };
+          toolbar.innerHTML = `
+            <span class="lab-label">MODE: <strong id="zt-lbl">Zustand / Jotai</strong></span>
+            <button class="btn toggle-on" id="zt-tog">Compare: Naive Context</button>
+            <button class="btn primary" id="zt-add">🛒 Update Cart (+1)</button>
+          `;
+          const draw = (lit) => {
+            const c = (k) => lit.includes(k) ? (mode === "context" ? "#ef4444" : "#22c55e") : "#334155";
+            svg.innerHTML = `
+              <line x1="400" y1="68" x2="155" y2="145" stroke="#334155" stroke-width="2"/>
+              <line x1="400" y1="68" x2="400" y2="145" stroke="#334155" stroke-width="2"/>
+              <line x1="400" y1="68" x2="645" y2="145" stroke="#334155" stroke-width="2"/>
+
+              <rect x="290" y="18" width="220" height="50" rx="9" fill="#111827" stroke="${c("app")}" stroke-width="2.5"/>
+              <text x="400" y="48" text-anchor="middle" class="svg-mono" font-size="12" fill="#fff">&lt;App /&gt; (renders: ${renders.app})</text>
+
+              ${[
+                { k: "head", x: 55, t: "<Header /> (reads user)" },
+                { k: "side", x: 300, t: "<Sidebar /> (reads nav)" },
+                { k: "cart", x: 545, t: `<CartBadge /> (cart: ${cart})` }
+              ].map(n => `
+                <rect x="${n.x}" y="145" width="205" height="75" rx="10" fill="${lit.includes(n.k) ? (mode === "context" ? "rgba(239,68,68,0.18)" : "rgba(34,197,94,0.18)") : "#0d1322"}" stroke="${c(n.k)}" stroke-width="2.5"/>
+                <text x="${n.x + 102}" y="177" text-anchor="middle" class="svg-mono" font-size="11" fill="#fff">${n.t}</text>
+                <text x="${n.x + 102}" y="200" text-anchor="middle" class="svg-mono" font-size="11" fill="${c(n.k)}">renders: ${renders[n.k]}</text>
+              `).join("")}
+            `;
+          };
+          draw([]); highlight([3]);
+          toolbar.querySelector("#zt-tog").onclick = (e) => {
+            mode = mode === "zustand" ? "context" : "zustand";
+            toolbar.querySelector("#zt-lbl").textContent = mode === "zustand" ? "Zustand / Jotai" : "Naive Context";
+            e.target.textContent = mode === "zustand" ? "Compare: Naive Context" : "Switch to Zustand Selector";
+            e.target.classList.toggle("toggle-on", mode === "zustand");
+            draw([]); highlight(mode === "zustand" ? [3] : [1]);
+          };
+          toolbar.querySelector("#zt-add").onclick = () => {
+            cart++;
+            if (mode === "context") {
+              renders.head++; renders.side++; renders.cart++;
+              highlight([1]);
+              draw(["head", "side", "cart"]);
+              narrate("💥 Naive Context: Header & Sidebar wasted renders even though they don't use `cart`!");
+            } else {
+              renders.cart++;
+              highlight([3, 4]);
+              draw(["cart"]);
+              narrate("🎯 Zustand/Jotai: ONLY <CartBadge /> re-rendered! Header & Sidebar stayed completely idle.");
+            }
+          };
+        }
+      },
+
+      // 9. TANSTACK QUERY
+      {
+        id: "tanstack-query",
+        group: "store",
+        pkg: "Server Cache State",
+        name: "TanStack Query (SWR Cache)",
+        metaphor: "🏪 Smart Pantry: Serve Cached Food Instantly, Restock Quietly in Back",
+        desc: "Server data is NOT client state! TanStack Query deduplicates identical `useQuery` calls, renders cached data at 0ms while `stale`, and refetches cleanly in the background.",
+        steps: ["Check cache by queryKey", "Serve stale data at 0ms", "Background refetch updates UI"],
+        gotcha: "Never copy `useQuery().data` into Redux/Zustand with `useEffect`—read directly from `useQuery`!",
+        code: [
+          "const { data, isFetching } = useQuery({",
+          "  queryKey: [\"todos\"],               // Dedupe key!",
+          "  queryFn: fetchTodos,",
+          "  staleTime: 30_000                  // Fresh for 30s",
+          "});"
+        ],
+        mount(toolbar, svg, narrate, highlight) {
+          let state = "FRESH", netCalls = 1, timers = [];
+          const clearAll = () => { timers.forEach(clearTimeout); timers = []; };
+          toolbar.innerHTML = `
+            <span class="lab-label">CACHE: <strong id="tq-lbl">FRESH</strong></span>
+            <button class="btn" id="tq-age">⏱ Make Stale (30s passed)</button>
+            <button class="btn primary" id="tq-mount">+ Mount 2nd Component</button>
+          `;
+          const draw = (fetching, msg) => {
+            const col = state === "FRESH" ? "#22c55e" : fetching ? "#06b6d4" : "#f59e0b";
+            svg.innerHTML = `
+              <rect x="45" y="75" width="190" height="105" rx="10" fill="#111827" stroke="#38bdf8" stroke-width="2"/>
+              <text x="140" y="115" text-anchor="middle" class="svg-mono" font-size="12" fill="#fff">UI Components</text>
+              <text x="140" y="142" text-anchor="middle" class="svg-mono" font-size="10" fill="#7dd3fc">useQuery(["todos"])</text>
+
+              <line x1="235" y1="128" x2="310" y2="128" stroke="#22c55e" stroke-width="2.5"/>
+
+              <rect x="310" y="55" width="210" height="145" rx="12" fill="#0d1322" stroke="${col}" stroke-width="2.5"/>
+              <text x="415" y="92" text-anchor="middle" class="svg-mono" font-size="11" fill="#94a3b8">QUERY CACHE</text>
+              <text x="415" y="132" text-anchor="middle" class="svg-txt" font-size="20" font-weight="800" fill="${col}">${fetching ? "REFETCHING" : state}</text>
+              <text x="415" y="166" text-anchor="middle" class="svg-mono" font-size="10" fill="#cbd5e1">${msg}</text>
+
+              <line x1="520" y1="128" x2="585" y2="128" stroke="${fetching ? "#06b6d4" : "#334155"}" stroke-width="2.5" stroke-dasharray="4,3"/>
+
+              <rect x="585" y="75" width="175" height="105" rx="10" fill="#111827" stroke="${fetching ? "#06b6d4" : "#334155"}" stroke-width="2"/>
+              <text x="672" y="115" text-anchor="middle" class="svg-mono" font-size="12" fill="#fff">Backend API</text>
+              <text x="672" y="144" text-anchor="middle" class="svg-mono" font-size="11" fill="#67e8f9">Total Calls: ${netCalls}</text>
+            `;
+          };
+          draw(false, "0ms Instant Hit"); highlight([1,3]);
+          toolbar.querySelector("#tq-age").onclick = () => {
+            clearAll(); state = "STALE"; draw(false, "Data cached, marked stale");
+            narrate("30s elapsed → cache is STALE (still visible, ready for background refresh on next mount).");
+          };
+          toolbar.querySelector("#tq-mount").onclick = () => {
+            clearAll();
+            if (state === "FRESH") {
+              highlight([3]); draw(false, "FRESH HIT → 0 Network Calls!");
+              narrate("Cache is FRESH! 2nd component received data at 0ms with ZERO API requests.");
+            } else {
+              netCalls++; highlight([2]); draw(true, "0ms Stale UI + BG Fetch!");
+              narrate("Rendered cached data at 0ms AND silently refetched in background!");
+              timers.push(setTimeout(() => { state = "FRESH"; draw(false, "Freshly Updated ✓"); narrate("Background fetch succeeded → cache is FRESH again!"); }, 900));
+            }
+          };
+          return clearAll;
+        }
+      },
+
+      // 10. XSTATE
+      {
+        id: "xstate-fsm",
+        group: "store",
+        pkg: "Finite State Machines",
+        name: "XState (Zero Impossible States)",
+        metaphor: "🚦 Traffic Light That Can Never Be Red AND Green at Once",
+        desc: "Replaces messy `isLoading && isError && isSuccess` booleans with explicit states. Events only transition along legal arrows—invalid events are safely ignored!",
+        steps: ["Machine sits in 1 explicit state", "send({ type }) checks arrow", "Valid → moves; Invalid → ignored"],
+        gotcha: "Don't reach for XState on a simple boolean toggle—save it for multi-step checkouts, auth flows, or media players.",
+        code: [
+          "const machine = createMachine({",
+          "  initial: \"cart\",",
+          "  states: {",
+          "    cart:      { on: { PAY: \"paying\" } },",
+          "    paying:    { on: { OK: \"confirmed\", FAIL: \"cart\" } },",
+          "    confirmed: { on: { RESET: \"cart\" } }",
+          "  }",
+          "});"
+        ],
+        mount(toolbar, svg, narrate, highlight) {
+          let curr = "cart";
+          const map = { cart: { PAY: "paying" }, paying: { OK: "confirmed", FAIL: "cart" }, confirmed: { RESET: "cart" } };
+          toolbar.innerHTML = `
+            <span class="lab-label">SEND EVENT:</span>
+            <button class="btn primary" data-ev="PAY">PAY</button>
+            <button class="btn toggle-on" data-ev="OK">OK (Confirm)</button>
+            <button class="btn danger" data-ev="FAIL">FAIL</button>
+            <button class="btn" data-ev="RESET">RESET</button>
+          `;
+          const draw = () => {
+            const c = (s) => curr === s ? "#22c55e" : "#334155";
+            svg.innerHTML = `
+              <line x1="215" y1="130" x2="310" y2="130" stroke="#475569" stroke-width="2.5"/>
+              <line x1="490" y1="130" x2="585" y2="130" stroke="#475569" stroke-width="2.5"/>
+              ${[
+                { k: "cart", x: 55, lbl: "CART" },
+                { k: "paying", x: 310, lbl: "PAYING" },
+                { k: "confirmed", x: 585, lbl: "CONFIRMED" }
+              ].map(n => `
+                <rect x="${n.x}" y="85" width="165" height="90" rx="12" fill="${curr === n.k ? "rgba(34,197,94,0.16)" : "#111827"}" stroke="${c(n.k)}" stroke-width="3"/>
+                <text x="${n.x + 82}" y="135" text-anchor="middle" class="svg-mono" font-size="14" font-weight="800" fill="${curr === n.k ? "#86efac" : "#94a3b8"}">${n.lbl}</text>
+              `).join("")}
+            `;
+          };
+          draw(); highlight([3]);
+          toolbar.querySelectorAll("[data-ev]").forEach(b => {
+            b.onclick = () => {
+              const ev = b.dataset.ev;
+              const nxt = map[curr]?.[ev];
+              if (nxt) {
+                const prev = curr; curr = nxt;
+                highlight([curr === "cart" ? 3 : curr === "paying" ? 4 : 5]);
+                draw();
+                narrate(`Transitioned: ${prev.toUpperCase()} --(${ev})--> ${curr.toUpperCase()}`);
+              } else {
+                narrate(`🛡️ Ignored '${ev}' while in '${curr.toUpperCase()}' — impossible state prevented!`);
+              }
+            };
+          });
+        }
+      }
+    ];
+
+    let selectedId = "event-loop-gpu", explored = new Set([selectedId]), cleanupFn = null;
+    const searchInput = document.getElementById("searchInput");
+
+    function renderList() {
+      const q = searchInput.value.trim().toLowerCase();
+      const wrap = document.getElementById("curriculumList");
+      wrap.replaceChildren();
+      GROUPS.forEach(g => {
+        const items = UTILS.filter(u => u.group === g.id && (!q || u.name.toLowerCase().includes(q) || u.metaphor.toLowerCase().includes(q)));
+        if (!items.length) return;
+        const gt = document.createElement("div"); gt.className = "group-title"; gt.textContent = g.label; wrap.appendChild(gt);
+        const list = document.createElement("div"); list.className = "nav-list";
+        items.forEach(u => {
+          const btn = document.createElement("button");
+          btn.className = `nav-item cat-${u.group} ${u.id === selectedId ? "active" : ""}`;
+          btn.innerHTML = `<div class="nav-top"><span class="nav-name">${u.name}</span><span>${explored.has(u.id) ? "✓" : ""}</span></div><div class="nav-meta">${u.metaphor}</div>`;
+          btn.onclick = () => selectUtil(u.id);
+          list.appendChild(btn);
+        });
+        wrap.appendChild(list);
+      });
+      document.getElementById("progressPill").textContent = `Explored: ${explored.size} / ${UTILS.length}`;
+    }
+
+    function selectUtil(id) {
+      selectedId = id; explored.add(id);
+      const u = UTILS.find(x => x.id === id); if (!u) return;
+      if (cleanupFn) { cleanupFn(); cleanupFn = null; }
+
+      document.getElementById("heroBadges").innerHTML = `<span class="badge b-${u.group}">${u.pkg}</span><span class="badge b-neutral">${GROUPS.find(g => g.id === u.group).label}</span>`;
+      document.getElementById("heroTitle").textContent = u.name;
+      document.getElementById("heroMetaphor").textContent = u.metaphor;
+      document.getElementById("heroDesc").textContent = u.desc;
+      document.getElementById("stepsRow").innerHTML = u.steps.map((s, i) => `<div class="step-box"><strong>STEP ${i+1}</strong>${s}</div>`).join("");
+      document.getElementById("gotchaBox").innerHTML = `<strong>Pitfall:</strong> ${u.gotcha}`;
+
+      const codeWrap = document.getElementById("codeLines");
+      codeWrap.innerHTML = u.code.map((l, i) => `<div class="code-line" data-ln="${i}"><span class="ln">${i+1}</span><span>${l.replace(/</g, "&lt;")}</span></div>`).join("");
+
+      const highlight = (lines) => codeWrap.querySelectorAll(".code-line").forEach(el => el.classList.toggle("active-line", lines.includes(Number(el.dataset.ln))));
+      const narrate = (msg) => { document.getElementById("narrationText").textContent = msg; };
+
+      cleanupFn = u.mount(document.getElementById("labToolbar"), document.getElementById("labSvg"), narrate, highlight) || null;
+      renderList();
+    }
+
+    // TAB 2: FRAME PIPELINE
+    const PP_STAGES = [
+      { label: "1. Input / Nav", msg: "Click or NavigationEvent arrives; microtasks drain." },
+      { label: "2. React Render", msg: "Pure JS renders Virtual DOM; useOptimistic / useTransition compute." },
+      { label: "3. DOM Commit", msg: "React writes minimal DOM mutations; ref.current updated." },
+      { label: "4. useLayoutEffect", msg: "Runs synchronously PRE-PAINT — measure boxes with zero flicker." },
+      { label: "5. GPU Paint", msg: "Pixels rasterized; Top Layer & View Transitions composited." },
+      { label: "6. useEffect", msg: "Runs asynchronously POST-PAINT — sockets, analytics, timers." }
+    ];
+    let ppIdx = 0, ppTimer = null;
+    function drawPipeline() {
+      const svg = document.getElementById("pipelineSvg");
+      svg.innerHTML = PP_STAGES.map((st, i) => {
+        const x = 35 + (i % 3) * 255, y = i < 3 ? 35 : 155;
+        const act = i === ppIdx;
+        return `
+          <rect x="${x}" y="${y}" width="215" height="72" rx="10" fill="${act ? "#0e7490" : "#111827"}" stroke="${act ? "#22d3ee" : "#334155"}" stroke-width="${act ? 3 : 1.5}"/>
+          <text x="${x + 107}" y="${y + 41}" text-anchor="middle" class="svg-mono" font-size="13" fill="#fff">${st.label}</text>
+        `;
+      }).join("");
+      document.getElementById("ppNarration").textContent = PP_STAGES[ppIdx].msg;
+    }
+    document.getElementById("ppNext").onclick = () => { ppIdx = (ppIdx + 1) % 6; drawPipeline(); };
+    document.getElementById("ppReset").onclick = () => { clearInterval(ppTimer); ppTimer = null; ppIdx = 0; drawPipeline(); };
+    document.getElementById("ppPlay").onclick = (e) => {
+      if (ppTimer) { clearInterval(ppTimer); ppTimer = null; e.target.textContent = "▶ Auto-Play"; }
+      else { e.target.textContent = "⏸ Pause"; ppTimer = setInterval(() => { ppIdx = (ppIdx + 1) % 6; drawPipeline(); }, 1800); }
+    };
+
+    // TAB 3: QUIZ
+    const QUIZZES = [
+      { q: "1. Your dropdown menu gets cut off by a parent card's `overflow: hidden`.", opts: ["z-index: 999999", "HTML [popover] (Top Layer)", "useLayoutEffect", "React Context"], ans: 1, why: "[popover] promotes the element to the browser Top Layer above all overflow:hidden ancestors." },
+      { q: "2. A scroll progress bar stutters whenever React renders a big section.", opts: ["window.onscroll + throttle", "CSS animation-timeline: scroll()", "useEffect", "useRef"], ans: 1, why: "Scroll-driven CSS animations execute on the GPU Compositor off the Main Thread." },
+      { q: "3. Updating `cartCount` causes <Header> and <Sidebar> to re-render needlessly.", opts: ["Add more useEffects", "Zustand selector / Jotai atom", "Put everything in 1 Context", "window.localStorage"], ans: 1, why: "Selectors/atoms subscribe components strictly to the slice they read." },
+      { q: "4. You need a tooltip to auto-flip below a button when near the top of the screen.", opts: ["CSS Anchor Positioning + flip-block", "ResizeObserver polling", "useEffect + scroll listener", "CSS Grid"], ans: 0, why: "CSS Anchor Positioning resolves collision fallbacks natively in the Layout pass." },
+      { q: "5. You want a Like button to increment at 0ms and revert automatically if the server errors.", opts: ["useOptimistic", "useLayoutEffect", "useMemo", "CountDownLatch"], ans: 0, why: "useOptimistic renders speculative state during an Action and auto-reconciles when settled." },
+      { q: "6. API data needs caching, deduplication across 3 components, and background refetch.", opts: ["useEffect + useState", "TanStack Query", "React Context", "useReducer"], ans: 1, why: "TanStack Query manages server-cache lifecycles, deduping, and stale-while-revalidate." }
+    ];
+    let qAns = {};
+    function renderQuiz() {
+      const box = document.getElementById("quizContainer"); box.replaceChildren(); let score = 0;
+      QUIZZES.forEach((qz, qi) => {
+        const p = qAns[qi]; if (p === qz.ans) score++;
+        const card = document.createElement("div"); card.className = "quiz-card";
+        card.innerHTML = `<div style="font-weight:700;font-size:14px;">${qz.q}</div><div class="quiz-opts">${qz.opts.map((o, oi) => `<button class="quiz-opt ${p !== undefined ? (oi === qz.ans ? "right" : oi === p ? "wrong" : "") : ""}" data-q="${qi}" data-o="${oi}">${o}</button>`).join("")}</div>${p !== undefined ? `<div style="margin-top:10px;font-size:12px;color:var(--b-web-text);">💡 ${qz.why}</div>` : ""}`;
+        box.appendChild(card);
+      });
+      document.getElementById("quizScore").textContent = `${score} / ${QUIZZES.length}`;
+      box.querySelectorAll(".quiz-opt").forEach(b => { b.onclick = () => { qAns[Number(b.dataset.q)] = Number(b.dataset.o); renderQuiz(); }; });
+    }
+
+    const views = { tabLab: labView, tabPipeline: pipelineView, tabQuiz: quizView };
+    document.querySelectorAll(".tab-btn").forEach(btn => btn.onclick = () => {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active")); btn.classList.add("active");
+      Object.values(views).forEach(v => v.classList.add("hidden")); views[btn.id].classList.remove("hidden");
+    });
+    searchInput.addEventListener("input", renderList);
+
+    drawPipeline(); renderQuiz(); selectUtil(selectedId);
+  </script>
+  <script>
+    (() => {
+      const meta = document.querySelector('meta[name="color-scheme"]');
+      const btn = document.getElementById("themeToggle");
+      const mq = window.matchMedia("(prefers-color-scheme: dark)");
+      const apply = (val) => { meta.content = (val === "light" || val === "dark") ? val : "light dark"; };
+      if (btn) {
+        btn.addEventListener("click", () => {
+          const sys = mq.matches ? "dark" : "light";
+          const current = (meta.content === "light" || meta.content === "dark") ? meta.content : sys;
+          const target = current === "dark" ? "light" : "dark";
+          if (target === sys) {
+            try { localStorage.removeItem("color-scheme"); } catch {}
+            apply(null);
+          } else {
+            try { localStorage.setItem("color-scheme", target); } catch {}
+            apply(target);
+          }
+        });
+      }
+      window.addEventListener("storage", (e) => {
+        if (e.key === "color-scheme") apply(e.newValue);
+      });
+      if (location.protocol === "file:") {
+        document.addEventListener("click", (e) => {
+          const a = e.target.closest('a[href$=".html"]');
+          if (!a) return;
+          if (meta.content === "light" || meta.content === "dark") {
+            const url = new URL(a.href, location.href);
+            url.searchParams.set("theme", meta.content);
+            a.href = url.toString();
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

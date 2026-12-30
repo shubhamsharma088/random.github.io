@@ -1,0 +1,2719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="color-scheme" content="light dark" />
+<script>
+  try {
+    const stored = localStorage.getItem("color-scheme");
+    const qp = location.protocol === "file:" ? new URLSearchParams(location.search).get("theme") : null;
+    const val = (stored === "light" || stored === "dark") ? stored : (qp === "light" || qp === "dark" ? qp : "light dark");
+    document.querySelector('meta[name="color-scheme"]').content = val;
+  } catch {}
+</script>
+<title>JVM.XRAY // Java Generics & Data Structures God-Mode Visualizer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg-void: light-dark(#f8fafc, #07090e);
+    --bg-panel: light-dark(#ffffff, #0d111a);
+    --bg-card: light-dark(#ffffff, #121826);
+    --bg-elevated: light-dark(#f1f5f9, #182032);
+    --bg-hover: light-dark(#e2e8f0, #1e2940);
+    --header-bg: light-dark(rgba(255, 255, 255, 0.92), rgba(13, 17, 26, 0.85));
+    --card-bg: light-dark(rgba(255, 255, 255, 0.94), rgba(18, 24, 38, 0.85));
+    --shadow-color: light-dark(rgba(15, 23, 42, 0.08), rgba(0, 0, 0, 0.4));
+    --grid-line: light-dark(rgba(3, 105, 161, 0.06), rgba(56, 189, 248, 0.03));
+    --border-subtle: light-dark(rgba(15, 23, 42, 0.14), rgba(148, 163, 184, 0.12));
+    --border-bright: light-dark(rgba(3, 105, 161, 0.45), rgba(56, 189, 248, 0.35));
+    --text-primary: light-dark(#0f172a, #f1f5f9);
+    --text-secondary: light-dark(#334155, #94a3b8);
+    --text-muted: light-dark(#475569, #64748b);
+
+    --cyan: light-dark(#0369a1, #38bdf8);
+    --cyan-glow: light-dark(rgba(3, 105, 161, 0.2), rgba(56, 189, 248, 0.25));
+    --emerald: light-dark(#047857, #34d399);
+    --emerald-glow: light-dark(rgba(4, 120, 87, 0.18), rgba(52, 211, 153, 0.22));
+    --amber: light-dark(#a16207, #fbbf24);
+    --amber-glow: light-dark(rgba(161, 98, 7, 0.18), rgba(251, 191, 36, 0.22));
+    --rose: light-dark(#be123c, #fb7185);
+    --rose-glow: light-dark(rgba(190, 18, 60, 0.18), rgba(251, 113, 133, 0.22));
+    --violet: light-dark(#6d28d9, #a78bfa);
+    --violet-glow: light-dark(rgba(109, 40, 217, 0.18), rgba(167, 139, 250, 0.22));
+    --orange: light-dark(#c2410c, #fb923c);
+
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    --scrollbar-thumb: light-dark(#64748b, #4c5f85);
+    --scrollbar-track: var(--bg-void);
+
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+    scrollbar-width: thin;
+  }
+
+  :root:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
+  :root:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
+
+  html { box-sizing: border-box; }
+  body, header, nav, main, section, div, span, h1, h2, h3, p, code, em, strong, a, button, input, select, label, table, thead, tbody, tr, th, td, svg {
+    box-sizing: inherit;
+    margin: 0;
+    padding: 0;
+  }
+
+  .visually-hidden:where(:not(:focus-within, :active)) {
+    position: absolute !important;
+    clip-path: inset(50%) !important;
+    overflow: hidden !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    white-space: nowrap !important;
+  }
+
+  :where(a, button, input, select, textarea):focus-visible {
+    outline: 2px solid var(--cyan);
+    outline-offset: 2px;
+  }
+
+  html, body {
+    background-color: var(--bg-void);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+
+  /* Subtle animated cyber grid background */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+    background-size: 44px 44px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  body::after {
+    content: "";
+    position: fixed;
+    top: -30%;
+    left: 20%;
+    width: 60%;
+    height: 60%;
+    background: radial-gradient(circle, rgba(56, 189, 248, 0.07) 0%, rgba(167, 139, 250, 0.04) 40%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app-shell {
+    position: relative;
+    z-index: 1;
+    max-width: 1480px;
+    margin: 0 auto;
+    padding: 20px 24px 64px;
+  }
+
+  /* Scrollbar */
+  @supports not (scrollbar-color: auto) {
+    :root { scrollbar-width: auto; }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--scrollbar-track); }
+    ::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #647aa6; }
+  }
+
+  /* Header */
+  .top-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 22px;
+    background: var(--header-bg);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--border-subtle);
+    border-radius: 16px;
+    margin-bottom: 22px;
+    box-shadow: 0 12px 40px var(--shadow-color);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .brand-logo {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(167, 139, 250, 0.2));
+    border: 1px solid var(--border-bright);
+    display: grid;
+    place-items: center;
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 16px;
+    color: var(--cyan);
+    box-shadow: 0 0 20px var(--cyan-glow);
+  }
+
+  .home-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 11px;
+    border-radius: 9px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-secondary);
+    text-decoration: none;
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
+    min-block-size: 32px;
+    transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .home-link:hover {
+    color: var(--text-primary);
+    border-color: var(--border-bright);
+    background: var(--bg-hover);
+  }
+
+  .home-link:focus-visible {
+    outline: 2px solid var(--cyan);
+    outline-offset: 2px;
+    color: var(--text-primary);
+  }
+
+  .theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-inline-size: 34px;
+    min-block-size: 32px;
+    padding: 6px 11px;
+    border-radius: 9px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-primary);
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .theme-toggle:hover {
+    border-color: var(--border-bright);
+    background: var(--bg-hover);
+  }
+
+  .theme-opt-light { display: none; }
+  .theme-opt-dark { display: inline-flex; align-items: center; gap: 5px; }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-opt-dark { display: none; }
+    :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-opt-light { display: inline-flex; align-items: center; gap: 5px; }
+  }
+
+  :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-opt-dark { display: none; }
+  :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-opt-light { display: inline-flex; align-items: center; gap: 5px; }
+
+  .brand-text h1 {
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .badge {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.14);
+    color: var(--cyan);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+  }
+
+  .badge-amber { background: rgba(251, 191, 36, 0.14); color: var(--amber); border-color: rgba(251, 191, 36, 0.3); }
+  .badge-emerald { background: rgba(52, 211, 153, 0.14); color: var(--emerald); border-color: rgba(52, 211, 153, 0.3); }
+  .badge-violet { background: rgba(167, 139, 250, 0.14); color: var(--violet); border-color: rgba(167, 139, 250, 0.3); }
+  .badge-rose { background: rgba(251, 113, 133, 0.14); color: var(--rose); border-color: rgba(251, 113, 133, 0.3); }
+
+  .brand-text p {
+    font-size: 12.5px;
+    color: var(--text-secondary);
+  }
+
+  /* Nav Tabs */
+  .main-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .nav-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 9px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .nav-btn:hover {
+    color: var(--text-primary);
+    background: light-dark(rgba(15, 23, 42, 0.05), rgba(255, 255, 255, 0.04));
+    border-color: var(--border-subtle);
+  }
+
+  .nav-btn.active {
+    color: var(--cyan);
+    background: rgba(56, 189, 248, 0.1);
+    border-color: var(--border-bright);
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.14);
+  }
+
+  .nav-num {
+    opacity: 0.55;
+    font-size: 11px;
+  }
+
+  /* Views */
+  .module-view { display: none; }
+  .module-view.active { display: block; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .module-view { animation: fadeIn 0.25s ease; }
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Common Grid & Cards */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid-1-2 { display: grid; grid-template-columns: 380px 1fr; gap: 20px; }
+  .grid-2-1 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; }
+
+  @media (max-width: 1100px) {
+    .grid-2, .grid-1-2, .grid-2-1 { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: var(--card-bg);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border-subtle);
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 10px 30px var(--shadow-color);
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-sub {
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+  }
+
+  /* Buttons & Inputs */
+  .btn {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 8px 13px;
+    border-radius: 8px;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: border-color 0.16s ease, background-color 0.16s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn:hover {
+    border-color: var(--cyan);
+    background: rgba(56, 189, 248, 0.12);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .btn { transition: all 0.16s ease; }
+    .btn:hover { transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+  }
+
+  .btn-primary {
+    background: rgba(56, 189, 248, 0.16);
+    border-color: rgba(56, 189, 248, 0.45);
+    color: var(--cyan);
+  }
+  .btn-emerald {
+    background: rgba(52, 211, 153, 0.14);
+    border-color: rgba(52, 211, 153, 0.4);
+    color: var(--emerald);
+  }
+  .btn-amber {
+    background: rgba(251, 191, 36, 0.14);
+    border-color: rgba(251, 191, 36, 0.4);
+    color: var(--amber);
+  }
+  .btn-rose {
+    background: rgba(251, 113, 133, 0.14);
+    border-color: rgba(251, 113, 133, 0.4);
+    color: var(--rose);
+  }
+  .btn-violet {
+    background: rgba(167, 139, 250, 0.14);
+    border-color: rgba(167, 139, 250, 0.4);
+    color: var(--violet);
+  }
+
+  .btn.selected {
+    box-shadow: 0 0 0 2px var(--cyan-glow), inset 0 0 12px rgba(56, 189, 248, 0.15);
+    border-color: var(--cyan);
+    color: var(--cyan);
+  }
+
+  input[type="text"], input[type="number"], select {
+    background: var(--bg-void);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    padding: 8px 11px;
+    border-radius: 8px;
+    transition: border-color 0.2s;
+  }
+  input:focus, select:focus { border-color: var(--cyan); }
+
+  /* Code Blocks */
+  .code-box {
+    color-scheme: dark;
+    background: #080b12;
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    line-height: 1.65;
+    overflow-x: auto;
+    color: #cbd5e1;
+  }
+  .code-box .tp { color: #38bdf8; }
+  .code-box .str { color: #34d399; }
+  .code-box .num { color: #fbbf24; }
+  .code-box .err { color: #fb7185; }
+  .code-box .hl-erased { color: #fbbf24; }
+
+  .kw { color: #c084fc; font-weight: 600; }
+  .tp { color: #38bdf8; }
+  .str { color: #34d399; }
+  .num { color: #fbbf24; }
+  .cmt { color: #64748b; font-style: italic; }
+  .err { color: #fb7185; text-decoration: wavy underline; }
+  .hl-erased {
+    background: rgba(251, 191, 36, 0.16);
+    border: 1px dashed rgba(251, 191, 36, 0.5);
+    padding: 1px 5px;
+    border-radius: 4px;
+    color: var(--amber);
+  }
+
+  /* Pill Switcher */
+  .pill-tabs {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    background: var(--bg-void);
+    padding: 5px;
+    border-radius: 12px;
+    border: 1px solid var(--border-subtle);
+    margin-bottom: 18px;
+  }
+
+  .pill-tab {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 7px 14px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+
+  .pill-tab:hover { color: var(--text-primary); }
+  .pill-tab.active {
+    background: var(--bg-elevated);
+    color: var(--cyan);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+  }
+
+  /* Module 1: PECS Compiler Output */
+  .compiler-console {
+    margin-top: 14px;
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    border: 1px solid var(--border-subtle);
+    transition: all 0.2s ease;
+  }
+  .compiler-console.pass {
+    background: rgba(52, 211, 153, 0.08);
+    border-color: rgba(52, 211, 153, 0.35);
+  }
+  .compiler-console.fail {
+    background: rgba(251, 113, 133, 0.08);
+    border-color: rgba(251, 113, 133, 0.35);
+  }
+
+  .op-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .op-card {
+    background: var(--bg-void);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.18s;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .op-card:hover { transform: translateY(-2px); border-color: var(--cyan); }
+  .op-card.ok { border-left: 3px solid var(--emerald); }
+  .op-card.err-card { border-left: 3px solid var(--rose); }
+  .op-card.selected-op { background: rgba(56, 189, 248, 0.08); border-color: var(--cyan); }
+
+  /* Visual Canvas Stage */
+  .stage-box {
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    border: 1px solid var(--border-subtle);
+    border-radius: 14px;
+    min-height: 390px;
+    position: relative;
+    overflow: hidden;
+    padding: 16px;
+  }
+
+  .stage-box svg {
+    color-scheme: dark;
+    background: #0b101b;
+    border-radius: 10px;
+    border: 1px solid var(--border-subtle);
+  }
+
+  .stage-hud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px dashed var(--border-subtle);
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+
+  .hud-metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+
+  .metric {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-secondary);
+  }
+  .metric strong { color: var(--text-primary); }
+
+  .log-strip {
+    color-scheme: dark;
+    margin-top: 12px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: rgba(13, 17, 26, 0.94);
+    border: 1px solid var(--border-subtle);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: #38bdf8;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* ArrayList cells */
+  .array-track {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 14px 4px;
+  }
+  .array-cell {
+    width: 68px;
+    height: 68px;
+    border-radius: 10px;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-card);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    font-family: var(--font-mono);
+  }
+  .array-cell.filled {
+    border-color: rgba(56, 189, 248, 0.45);
+    background: rgba(56, 189, 248, 0.08);
+    box-shadow: 0 4px 16px rgba(56, 189, 248, 0.1);
+  }
+  .array-cell.highlight {
+    border-color: var(--amber);
+    background: rgba(251, 191, 36, 0.18);
+    transform: scale(1.06);
+  }
+  .array-cell .idx {
+    position: absolute;
+    top: 4px;
+    left: 6px;
+    font-size: 10px;
+    color: var(--text-muted);
+  }
+  .array-cell .val {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+  .array-cell.empty .val {
+    color: var(--text-muted);
+    font-weight: 400;
+    font-size: 11px;
+  }
+
+  /* HashMap Buckets */
+  .bucket-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 410px;
+    overflow-y: auto;
+    padding-right: 6px;
+  }
+  .bucket-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .bucket-idx {
+    width: 78px;
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-secondary);
+    display: flex;
+    justify-content: space-between;
+  }
+  .bucket-idx.treeified {
+    border-color: var(--rose);
+    color: var(--rose);
+    background: rgba(251, 113, 133, 0.1);
+  }
+  .bucket-chain {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    flex: 1;
+    min-height: 36px;
+  }
+  .hm-node {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.4);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .hm-node { animation: popIn 0.25s ease; }
+  }
+  .hm-node.rb-red {
+    background: rgba(251, 113, 133, 0.16);
+    border-color: var(--rose);
+  }
+  .hm-node.rb-black {
+    background: rgba(30, 41, 59, 0.95);
+    border-color: #94a3b8;
+    color: #f1f5f9;
+  }
+  .hm-arrow {
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(0.85); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  /* Comparison Table */
+  .matrix-table-wrap {
+    overflow-x: auto;
+    border-radius: 12px;
+    border: 1px solid var(--border-subtle);
+  }
+  table.matrix-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+    text-align: left;
+  }
+  table.matrix-table th {
+    background: var(--bg-elevated);
+    padding: 12px 14px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border-subtle);
+    white-space: nowrap;
+  }
+  table.matrix-table td {
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--border-subtle);
+    vertical-align: middle;
+  }
+  table.matrix-table tr:hover td {
+    background: rgba(56, 189, 248, 0.04);
+  }
+  .o-good { color: var(--emerald); font-family: var(--font-mono); font-weight: 600; }
+  .o-mid { color: var(--amber); font-family: var(--font-mono); font-weight: 600; }
+  .o-bad { color: var(--rose); font-family: var(--font-mono); font-weight: 600; }
+
+  /* Memory bar */
+  .mem-bar-track {
+    height: 28px;
+    background: var(--bg-void);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    overflow: hidden;
+    position: relative;
+    margin: 8px 0;
+  }
+  .mem-bar-fill {
+    height: 100%;
+    transition: width 0.35s ease;
+    display: flex;
+    align-items: center;
+    padding-left: 10px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #07090e;
+    white-space: nowrap;
+  }
+
+  /* RangeSet track */
+  .range-line {
+    color-scheme: dark;
+    position: relative;
+    height: 58px;
+    background: #07090e;
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    margin: 14px 0;
+    overflow: hidden;
+  }
+  .range-seg {
+    position: absolute;
+    top: 12px;
+    height: 26px;
+    border-radius: 6px;
+    background: linear-gradient(90deg, rgba(56, 189, 248, 0.35), rgba(52, 211, 153, 0.35));
+    border: 1px solid var(--cyan);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: #fff;
+    transition: all 0.3s ease;
+  }
+
+  /* Helper spacing */
+  .flex-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .mt-12 { margin-top: 12px; }
+  .mt-16 { margin-top: 16px; }
+  .mt-20 { margin-top: 20px; }
+  .mb-12 { margin-bottom: 12px; }
+  .text-muted { color: var(--text-secondary); font-size: 13px; }
+  .mono { font-family: var(--font-mono); }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- HEADER -->
+  <header class="top-header">
+    <div class="brand">
+      <a class="home-link" href="./index.html" aria-label="Back to all visual models"><span aria-hidden="true">←</span> Home</a>
+      <div class="brand-logo" aria-hidden="true">&lt;T&gt;</div>
+      <div class="brand-text">
+        <h1>
+          JVM.XRAY
+          <span class="badge">JAVA 21+</span>
+          <span class="badge badge-violet">GUAVA · ECLIPSE · VAVR</span>
+        </h1>
+        <p>Interactive Generics Variance, Type Erasure &amp; Memory-Level Data Structures Engine</p>
+      </div>
+    </div>
+
+    <nav class="main-nav" id="mainNav" aria-label="Modules">
+      <button type="button" class="nav-btn active" data-tab="generics"><span class="nav-num">01</span> Generics &amp; PECS Lab</button>
+      <button type="button" class="nav-btn" data-tab="structures"><span class="nav-num">02</span> Data Structures Engine</button>
+      <button type="button" class="nav-btn" data-tab="libraries"><span class="nav-num">03</span> Top Libraries X-Ray</button>
+      <button type="button" class="nav-btn" data-tab="matrix"><span class="nav-num">04</span> Memory &amp; Decision Matrix</button>
+    </nav>
+    <button type="button" class="theme-toggle" id="themeToggle">
+      <span class="theme-opt-dark"><span aria-hidden="true">🌙</span><span>Dark</span><span class="visually-hidden"> theme</span></span>
+      <span class="theme-opt-light"><span aria-hidden="true">☀️</span><span>Light</span><span class="visually-hidden"> theme</span></span>
+    </button>
+  </header>
+
+  <main>
+  <!-- ===================================================================== -->
+  <!-- MODULE 1: GENERICS, PECS & TYPE ERASURE                               -->
+  <!-- ===================================================================== -->
+  <section id="tab-generics" class="module-view active">
+    <div class="grid-1-2">
+      <!-- Left: Type Hierarchy + Variance Rules -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Type Hierarchy &amp; Variance Topology</div>
+            <div class="card-sub">Why <code class="mono">List&lt;Dog&gt;</code> is NOT a subtype of <code class="mono">List&lt;Animal&gt;</code></div>
+          </div>
+          <span class="badge badge-amber">INVARIANT</span>
+        </div>
+
+        <svg role="img" aria-label="Type hierarchy and variance topology diagram" viewBox="0 0 340 270" width="100%" style="background:#06080d; border-radius:12px; border:1px solid var(--border-subtle);">
+          <defs>
+            <marker id="arrowCyan" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+              <path d="M0,0 L8,4 L0,8 Z" fill="#38bdf8" />
+            </marker>
+            <marker id="arrowRose" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+              <path d="M0,0 L8,4 L0,8 Z" fill="#fb7185" />
+            </marker>
+            <marker id="arrowEmerald" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+              <path d="M0,0 L8,4 L0,8 Z" fill="#34d399" />
+            </marker>
+          </defs>
+
+          <!-- Class Hierarchy -->
+          <text x="16" y="22" fill="#64748b" font-family="JetBrains Mono" font-size="10">CLASS INHERITANCE</text>
+          <rect x="115" y="34" width="110" height="30" rx="7" fill="#121826" stroke="#94a3b8" />
+          <text x="170" y="53" text-anchor="middle" fill="#f1f5f9" font-family="JetBrains Mono" font-size="12">Object</text>
+
+          <line x1="170" y1="88" x2="170" y2="66" stroke="#38bdf8" stroke-width="1.5" marker-end="url(#arrowCyan)" />
+
+          <rect x="115" y="90" width="110" height="30" rx="7" fill="#121826" stroke="#38bdf8" />
+          <text x="170" y="109" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono" font-size="12" font-weight="700">Animal</text>
+
+          <line x1="95" y1="146" x2="145" y2="122" stroke="#38bdf8" stroke-width="1.5" marker-end="url(#arrowCyan)" />
+          <line x1="245" y1="146" x2="195" y2="122" stroke="#38bdf8" stroke-width="1.5" marker-end="url(#arrowCyan)" />
+
+          <rect x="40" y="148" width="105" height="30" rx="7" fill="#121826" stroke="#34d399" />
+          <text x="92" y="167" text-anchor="middle" fill="#34d399" font-family="JetBrains Mono" font-size="12" font-weight="700">Dog</text>
+
+          <rect x="195" y="148" width="105" height="30" rx="7" fill="#121826" stroke="#a78bfa" />
+          <text x="247" y="167" text-anchor="middle" fill="#a78bfa" font-family="JetBrains Mono" font-size="12" font-weight="700">Cat</text>
+
+          <!-- Wildcard Subtyping -->
+          <line x1="15" y1="195" x2="325" y2="195" stroke="rgba(148,163,184,0.18)" stroke-dasharray="4 4" />
+          <text x="16" y="213" fill="#64748b" font-family="JetBrains Mono" font-size="10">GENERIC VARIANCE</text>
+
+          <rect x="16" y="224" width="94" height="32" rx="7" fill="#0d111a" stroke="#34d399" />
+          <text x="63" y="244" text-anchor="middle" fill="#34d399" font-family="JetBrains Mono" font-size="10.5">List&lt;Dog&gt;</text>
+
+          <line x1="112" y1="240" x2="138" y2="240" stroke="#fb7185" stroke-width="2" />
+          <text x="125" y="234" text-anchor="middle" fill="#fb7185" font-family="JetBrains Mono" font-size="12" font-weight="700">≠</text>
+
+          <rect x="142" y="224" width="106" height="32" rx="7" fill="#0d111a" stroke="#fb7185" />
+          <text x="195" y="244" text-anchor="middle" fill="#fb7185" font-family="JetBrains Mono" font-size="10.5">List&lt;Animal&gt;</text>
+
+          <rect x="258" y="224" width="68" height="32" rx="7" fill="#0d111a" stroke="#fbbf24" />
+          <text x="292" y="244" text-anchor="middle" fill="#fbbf24" font-family="JetBrains Mono" font-size="10.5">List&lt;?&gt;</text>
+        </svg>
+
+        <div class="mt-16" style="display:flex; flex-direction:column; gap:10px; font-size:12.5px;">
+          <div style="padding:10px 12px; border-radius:10px; background:rgba(52,211,153,0.08); border:1px solid rgba(52,211,153,0.25);">
+            <strong style="color:var(--emerald); font-family:var(--font-mono);">PECS: Producer Extends</strong>
+            <div class="text-muted" style="font-size:12px; margin-top:2px;">Use <code class="mono">? extends T</code> when you only <strong>READ</strong> items out (Covariant). Cannot safely <code class="mono">add()</code> anything except <code class="mono">null</code>.</div>
+          </div>
+          <div style="padding:10px 12px; border-radius:10px; background:rgba(167,139,250,0.08); border:1px solid rgba(167,139,250,0.25);">
+            <strong style="color:var(--violet); font-family:var(--font-mono);">PECS: Consumer Super</strong>
+            <div class="text-muted" style="font-size:12px; margin-top:2px;">Use <code class="mono">? super T</code> when you <strong>WRITE</strong> <code class="mono">T</code> into the structure (Contravariant). Reads return <code class="mono">Object</code>.</div>
+          </div>
+          <div style="padding:10px 12px; border-radius:10px; background:rgba(251,113,133,0.08); border:1px solid rgba(251,113,133,0.25);">
+            <strong style="color:var(--rose); font-family:var(--font-mono);">Arrays are Covariant (Trap!)</strong>
+            <div class="text-muted" style="font-size:12px; margin-top:2px;"><code class="mono">Dog[]</code> IS an <code class="mono">Animal[]</code>, which causes runtime <code class="mono">ArrayStoreException</code>. Generics catch this at compile time!</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Interactive PECS Compiler + Type Erasure -->
+      <div style="display:flex; flex-direction:column; gap:20px;">
+        <!-- PECS Simulator -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Interactive PECS &amp; Wildcard Compiler Lab</div>
+              <div class="card-sub">Select a reference type and concrete instance, then test compile-time operations</div>
+            </div>
+            <span class="badge">LIVE JAVAC CHECK</span>
+          </div>
+
+          <div class="flex-row mb-12">
+            <div>
+              <label for="pecsRefSelect" style="display:block; font-size:11px; color:var(--text-muted); font-family:var(--font-mono); margin-bottom:4px;">REFERENCE TYPE (LEFT)</label>
+              <select id="pecsRefSelect">
+                <option value="List<Animal>">List&lt;Animal&gt; (Invariant)</option>
+                <option value="List<Dog>">List&lt;Dog&gt; (Invariant)</option>
+                <option value="List<? extends Animal>" selected>List&lt;? extends Animal&gt; (Covariant / Producer)</option>
+                <option value="List<? super Dog>">List&lt;? super Dog&gt; (Contravariant / Consumer)</option>
+                <option value="List<?>">List&lt;?&gt; (Unbounded Wildcard)</option>
+              </select>
+            </div>
+            <div style="font-family:var(--font-mono); padding-top:16px; color:var(--cyan);">= new</div>
+            <div>
+              <label for="pecsInstSelect" style="display:block; font-size:11px; color:var(--text-muted); font-family:var(--font-mono); margin-bottom:4px;">CONCRETE INSTANCE (RIGHT)</label>
+              <select id="pecsInstSelect">
+                <option value="ArrayList<Dog>" selected>ArrayList&lt;Dog&gt;()</option>
+                <option value="ArrayList<Animal>">ArrayList&lt;Animal&gt;()</option>
+                <option value="ArrayList<Object>">ArrayList&lt;Object&gt;()</option>
+                <option value="ArrayList<Cat>">ArrayList&lt;Cat&gt;()</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="pecsAssignmentStatus" class="compiler-console pass"></div>
+
+          <div class="mt-16" style="font-size:11.5px; color:var(--text-muted); font-family:var(--font-mono);">CLICK AN OPERATION TO INSPECT JAVAC VERDICT:</div>
+          <div id="pecsOpsGrid" class="op-grid"></div>
+          <div id="pecsOpDetail" class="log-strip mt-12">Select any operation above to inspect why javac accepts or rejects it.</div>
+        </div>
+
+        <!-- Type Erasure X-Ray -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Type Erasure &amp; Bridge Method X-Ray</div>
+              <div class="card-sub">Toggle between Java Source Code and the actual JVM Bytecode representation after erasure</div>
+            </div>
+            <div class="flex-row">
+              <button class="btn btn-amber" id="toggleErasureBtn">⚡ View Erased Bytecode</button>
+            </div>
+          </div>
+
+          <div class="pill-tabs" id="erasureTabs">
+            <button class="pill-tab active" data-erasure="bounded">Bounded Generic &lt;T extends Number&gt;</button>
+            <button class="pill-tab" data-erasure="bridge">Bridge Method &amp; Polymorphism</button>
+            <button class="pill-tab" data-erasure="reifiable">Heap Pollution &amp; Reifiable Types</button>
+          </div>
+
+          <div id="erasureCodeBox" class="code-box"></div>
+          <div id="erasureExplain" class="log-strip mt-12"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- MODULE 2: DATA STRUCTURES ENGINE                                      -->
+  <!-- ===================================================================== -->
+  <section id="tab-structures" class="module-view">
+    <div class="pill-tabs" id="dsSelector">
+      <button class="pill-tab active" data-ds="hashmap">HashMap&lt;K,V&gt; (Treeification!)</button>
+      <button class="pill-tab" data-ds="arraylist">ArrayList&lt;E&gt; (1.5x Resize)</button>
+      <button class="pill-tab" data-ds="arraydeque">ArrayDeque&lt;E&gt; (Ring Buffer)</button>
+      <button class="pill-tab" data-ds="treemap">TreeMap&lt;K,V&gt; (Red-Black Tree)</button>
+      <button class="pill-tab" data-ds="linkedlist">LinkedList&lt;E&gt; (Doubly-Linked)</button>
+      <button class="pill-tab" data-ds="concurrenthashmap">ConcurrentHashMap (CAS + Bin Lock)</button>
+    </div>
+
+    <div class="grid-2-1">
+      <!-- Live Visualizer Stage -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title" id="dsTitle">java.util.HashMap&lt;K, V&gt;</div>
+            <div class="card-sub" id="dsSubtitle">Buckets array + collision chaining + Java 8+ Red-Black Treeification at bin ≥ 8</div>
+          </div>
+          <span class="badge" id="dsBadge">JDK 8+</span>
+        </div>
+
+        <!-- Controls bar dynamically injected -->
+        <div id="dsControls" class="flex-row mb-12"></div>
+
+        <!-- Visual Stage -->
+        <div class="stage-box">
+          <div class="stage-hud" id="dsHud"></div>
+          <div id="dsCanvas"></div>
+        </div>
+
+        <div class="log-strip" id="dsLog">Ready. Execute operations above to watch internal JVM state transitions.</div>
+      </div>
+
+      <!-- Internals & Code Breakdown -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">JVM Memory Layout &amp; Mechanics</div>
+            <div class="card-sub">Exact JDK source-level invariants</div>
+          </div>
+        </div>
+        <div id="dsInternals"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- MODULE 3: TOP LIBRARIES X-RAY                                         -->
+  <!-- ===================================================================== -->
+  <section id="tab-libraries" class="module-view">
+    <div class="pill-tabs" id="libSelector">
+      <button class="pill-tab active" data-lib="guava">Google Guava (BiMap, Multimap, RangeSet, Table)</button>
+      <button class="pill-tab" data-lib="eclipse">Eclipse Collections (Zero-Boxing Primitives)</button>
+      <button class="pill-tab" data-lib="vavr">Vavr (Persistent Structural Sharing)</button>
+      <button class="pill-tab" data-lib="jdkmodern">JDK 9–21+ (List.of, EnumMap, Sequenced)</button>
+    </div>
+
+    <!-- GUAVA PANEL -->
+    <div id="lib-guava" class="lib-panel">
+      <div class="grid-2">
+        <!-- Guava BiMap & Multimap -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">BiMap&lt;K, V&gt; vs Multimap&lt;K, V&gt;</div>
+              <div class="card-sub">Guava's two most iconic map abstractions</div>
+            </div>
+            <span class="badge badge-emerald">com.google.common.collect</span>
+          </div>
+
+          <div class="pill-tabs" id="guavaSubTabs">
+            <button class="pill-tab active" data-gsub="bimap">BiMap (1-to-1 Invertible)</button>
+            <button class="pill-tab" data-gsub="multimap">Multimap (1-to-Many)</button>
+            <button class="pill-tab" data-gsub="table">Table&lt;R, C, V&gt; (2D Matrix)</button>
+          </div>
+
+          <div id="guavaInteractiveArea"></div>
+        </div>
+
+        <!-- Guava RangeSet -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">RangeSet&lt;C&gt; — Auto-Coalescing Intervals</div>
+              <div class="card-sub">Automatically merges overlapping or contiguous ranges <code class="mono">[lower..upper)</code></div>
+            </div>
+            <span class="badge">O(log N)</span>
+          </div>
+
+          <div class="flex-row mb-12">
+            <input type="number" id="rangeStart" aria-label="Range start" value="12" min="0" max="99" style="width:76px" />
+            <span class="mono">to</span>
+            <input type="number" id="rangeEnd" aria-label="Range end" value="28" min="1" max="100" style="width:76px" />
+            <button class="btn btn-primary" id="rangeAddBtn">+ add(Range)</button>
+            <button class="btn btn-rose" id="rangeRemoveBtn">- remove(Range)</button>
+            <button class="btn" id="rangeResetBtn">Reset</button>
+          </div>
+
+          <div class="range-line" id="rangeLineVisual"></div>
+          <div id="rangeSetText" class="code-box mt-12"></div>
+
+          <div class="code-box mt-12">
+<span class="tp">RangeSet</span>&lt;<span class="tp">Integer</span>&gt; ranges = <span class="tp">TreeRangeSet</span>.create();
+ranges.add(<span class="tp">Range</span>.closedOpen(<span class="num">1</span>, <span class="num">10</span>));   <span class="cmt">// {[1..10)}</span>
+ranges.add(<span class="tp">Range</span>.closedOpen(<span class="num">10</span>, <span class="num">20</span>));  <span class="cmt">// {[1..20)} -> merged!</span>
+ranges.remove(<span class="tp">Range</span>.closedOpen(<span class="num">5</span>, <span class="num">8</span>)); <span class="cmt">// {[1..5), [8..20)}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ECLIPSE COLLECTIONS PANEL -->
+    <div id="lib-eclipse" class="lib-panel" style="display:none;">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Primitive Memory Footprint X-Ray</div>
+              <div class="card-sub">64-bit HotSpot JVM with CompressedOops: <code class="mono">ArrayList&lt;Integer&gt;</code> vs <code class="mono">IntArrayList</code></div>
+            </div>
+            <span class="badge badge-amber">ZERO BOXING</span>
+          </div>
+
+          <div class="mb-12">
+            <label for="ecCountSlider" class="mono" style="font-size:12px; color:var(--text-secondary);">
+              ELEMENT COUNT: <strong id="ecCountLabel" style="color:var(--cyan);">1,000,000</strong> ints
+            </label>
+            <input type="range" id="ecCountSlider" min="1000" max="10000000" step="1000" value="1000000" style="width:100%; margin-top:8px; accent-color:var(--cyan);">
+          </div>
+
+          <div id="ecMemVisual"></div>
+
+          <div class="code-box mt-16">
+<span class="cmt">// JDK: Boxes every int into a 16-byte Integer heap object + 4-byte pointer!</span>
+<span class="tp">List</span>&lt;<span class="tp">Integer</span>&gt; jdkList = <span class="kw">new</span> <span class="tp">ArrayList</span>&lt;&gt;();
+
+<span class="cmt">// Eclipse Collections: Contiguous raw int[] — CPU L1/L2 cache friendly!</span>
+<span class="tp">MutableIntList</span> ecList = <span class="tp">IntLists</span>.mutable.empty();
+<span class="kw">long</span> sum = ecList.sum(); <span class="cmt">// Zero GC allocation!</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Heap Pointer Indirection Diagram</div>
+              <div class="card-sub">Why <code class="mono">ArrayList&lt;Integer&gt;</code> causes CPU cache misses &amp; GC pressure</div>
+            </div>
+          </div>
+          <svg role="img" aria-label="JVM heap layout comparison between ArrayList and IntArrayList" viewBox="0 0 520 340" width="100%" style="background:#06080d; border-radius:12px; border:1px solid var(--border-subtle);">
+            <text x="18" y="24" fill="#fb7185" font-family="JetBrains Mono" font-size="12" font-weight="700">JDK ArrayList&lt;Integer&gt; (~20-24 bytes / element)</text>
+            <rect x="18" y="38" width="180" height="36" rx="6" fill="#121826" stroke="#fb7185" />
+            <text x="108" y="60" text-anchor="middle" fill="#cbd5e1" font-family="JetBrains Mono" font-size="11">Object[] elementData (4B/slot)</text>
+
+            <!-- Pointers scattered -->
+            <line x1="48" y1="74" x2="48" y2="112" stroke="#fb7185" stroke-dasharray="3 2" />
+            <line x1="108" y1="74" x2="188" y2="122" stroke="#fb7185" stroke-dasharray="3 2" />
+            <line x1="168" y1="74" x2="340" y2="112" stroke="#fb7185" stroke-dasharray="3 2" />
+
+            <rect x="18" y="114" width="128" height="44" rx="8" fill="rgba(251,113,133,0.1)" stroke="#fb7185" />
+            <text x="82" y="132" text-anchor="middle" fill="#fb7185" font-family="JetBrains Mono" font-size="10">Integer (16 bytes)</text>
+            <text x="82" y="148" text-anchor="middle" fill="#f1f5f9" font-family="JetBrains Mono" font-size="10">hdr:12B | val:42</text>
+
+            <rect x="165" y="122" width="128" height="44" rx="8" fill="rgba(251,113,133,0.1)" stroke="#fb7185" />
+            <text x="229" y="140" text-anchor="middle" fill="#fb7185" font-family="JetBrains Mono" font-size="10">Integer (16 bytes)</text>
+            <text x="229" y="156" text-anchor="middle" fill="#f1f5f9" font-family="JetBrains Mono" font-size="10">hdr:12B | val:99</text>
+
+            <rect x="315" y="114" width="128" height="44" rx="8" fill="rgba(251,113,133,0.1)" stroke="#fb7185" />
+            <text x="379" y="132" text-anchor="middle" fill="#fb7185" font-family="JetBrains Mono" font-size="10">Integer (16 bytes)</text>
+            <text x="379" y="148" text-anchor="middle" fill="#f1f5f9" font-family="JetBrains Mono" font-size="10">hdr:12B | val:7</text>
+
+            <line x1="18" y1="190" x2="502" y2="190" stroke="rgba(148,163,184,0.2)" stroke-dasharray="4 4" />
+
+            <text x="18" y="218" fill="#34d399" font-family="JetBrains Mono" font-size="12" font-weight="700">Eclipse IntArrayList (4 bytes / element — Contiguous)</text>
+            <rect x="18" y="236" width="440" height="52" rx="8" fill="rgba(52,211,153,0.08)" stroke="#34d399" />
+            <line x1="106" y1="236" x2="106" y2="288" stroke="rgba(52,211,153,0.3)" />
+            <line x1="194" y1="236" x2="194" y2="288" stroke="rgba(52,211,153,0.3)" />
+            <line x1="282" y1="236" x2="282" y2="288" stroke="rgba(52,211,153,0.3)" />
+            <line x1="370" y1="236" x2="370" y2="288" stroke="rgba(52,211,153,0.3)" />
+            <text x="62" y="266" text-anchor="middle" fill="#34d399" font-family="JetBrains Mono" font-size="13" font-weight="700">42</text>
+            <text x="150" y="266" text-anchor="middle" fill="#34d399" font-family="JetBrains Mono" font-size="13" font-weight="700">99</text>
+            <text x="238" y="266" text-anchor="middle" fill="#34d399" font-family="JetBrains Mono" font-size="13" font-weight="700">7</text>
+            <text x="326" y="266" text-anchor="middle" fill="#34d399" font-family="JetBrains Mono" font-size="13" font-weight="700">104</text>
+            <text x="414" y="266" text-anchor="middle" fill="#64748b" font-family="JetBrains Mono" font-size="12">...</text>
+            <text x="18" y="314" fill="#94a3b8" font-family="Inter" font-size="11.5">Bonus: Eclipse Collections also offers Bag&lt;T&gt; (Multiset), BiMap, and IntIntHashMap (open addressing).</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- VAVR PANEL -->
+    <div id="lib-vavr" class="lib-panel" style="display:none;">
+      <div class="grid-2-1">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Vavr Persistent Immutable List — Structural Sharing</div>
+              <div class="card-sub">Create derived versions via <code class="mono">prepend()</code> or <code class="mono">tail()</code> in O(1) without copying old nodes!</div>
+            </div>
+            <span class="badge badge-violet">io.vavr.collection.List</span>
+          </div>
+
+          <div class="flex-row mb-12">
+            <select id="vavrParentSelect" aria-label="Parent Vavr list version"></select>
+            <input type="text" id="vavrValInput" aria-label="Value to prepend" value="Z" maxlength="4" style="width:68px" />
+            <button class="btn btn-violet" id="vavrPrependBtn">+ .prepend(val)</button>
+            <button class="btn btn-primary" id="vavrTailBtn">↳ .tail()</button>
+            <button class="btn" id="vavrResetBtn">Reset DAG</button>
+          </div>
+
+          <div class="stage-box" style="min-height:330px;">
+            <svg id="vavrSvg" role="img" aria-label="Vavr persistent immutable list structural sharing DAG" viewBox="0 0 760 310" width="100%" height="310"></svg>
+          </div>
+          <div class="log-strip" id="vavrLog">Every version shares immutable Cons cells in memory. Zero defensive copying needed!</div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Why Persistent Data Structures Matter</div>
+              <div class="card-sub">Functional immutability without O(N) cloning</div>
+            </div>
+          </div>
+          <div class="code-box">
+<span class="tp">List</span>&lt;<span class="tp">String</span>&gt; v1 = <span class="tp">List</span>.of(<span class="str">"B"</span>, <span class="str">"C"</span>, <span class="str">"D"</span>);
+<span class="tp">List</span>&lt;<span class="tp">String</span>&gt; v2 = v1.prepend(<span class="str">"A"</span>); <span class="cmt">// O(1)!</span>
+<span class="tp">List</span>&lt;<span class="tp">String</span>&gt; v3 = v1.prepend(<span class="str">"X"</span>); <span class="cmt">// O(1)!</span>
+
+<span class="cmt">// v1 is STILL ["B", "C", "D"]</span>
+<span class="cmt">// v2 is ["A", "B", "C", "D"]</span>
+<span class="cmt">// v3 is ["X", "B", "C", "D"]</span>
+<span class="cmt">// v1, v2, v3 share the exact same [B->C->D] nodes!</span>
+          </div>
+          <div class="mt-16 text-muted" style="font-size:12.5px; display:flex; flex-direction:column; gap:8px;">
+            <div>• <strong>Thread-Safe by Construction:</strong> Immutable nodes can be freely shared across Virtual Threads or CompletableFutures with zero locks.</div>
+            <div>• <strong>HashMap / Vector in Vavr:</strong> Uses 32-way branching <em>HAMT</em> (Hash Array Mapped Trie) so even map updates take <code class="mono">O(log₃₂ N) ≈ O(1)</code> while sharing 95%+ of the trie!</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- JDK MODERN PANEL -->
+    <div id="lib-jdkmodern" class="lib-panel" style="display:none;">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">JDK 9+ ImmutableCollections (<code class="mono">List.of</code> / <code class="mono">Map.of</code>)</div>
+              <div class="card-sub">Field-based compact objects (<code class="mono">List12</code>, <code class="mono">MapN</code>) instead of bloated <code class="mono">ArrayList</code></div>
+            </div>
+            <span class="badge badge-emerald">ZERO NULLS</span>
+          </div>
+          <div class="code-box">
+<span class="cmt">// 0 elements -> Singleton ImmutableCollections.EMPTY_LIST</span>
+<span class="tp">List</span>&lt;<span class="tp">String</span>&gt; e = <span class="tp">List</span>.of();
+
+<span class="cmt">// 1-2 elements -> List12 (stores e0, e1 fields directly: NO array!)</span>
+<span class="tp">List</span>&lt;<span class="tp">String</span>&gt; pair = <span class="tp">List</span>.of(<span class="str">"A"</span>, <span class="str">"B"</span>);
+
+<span class="cmt">// 3+ elements -> ListN (exact-sized E[] array, no wasted capacity)</span>
+<span class="tp">List</span>&lt;<span class="tp">String</span>&gt; many = <span class="tp">List</span>.of(<span class="str">"A"</span>, <span class="str">"B"</span>, <span class="str">"C"</span>);
+
+<span class="cmt">// Map.of(...) -> Open-addressed flat table Object[] (key, val pairs)</span>
+<span class="tp">Map</span>&lt;<span class="tp">String</span>, <span class="tp">Integer</span>&gt; m = <span class="tp">Map</span>.of(<span class="str">"k1"</span>, <span class="num">1</span>, <span class="str">"k2"</span>, <span class="num">2</span>);
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">EnumMap&lt;K, V&gt; &amp; Java 21 SequencedCollection</div>
+              <div class="card-sub">Ultra-fast specialized JDK structures often overlooked</div>
+            </div>
+            <span class="badge">JAVA 21 JEP 431</span>
+          </div>
+          <div class="code-box">
+<span class="cmt">// EnumMap: Backed by Object[Enum.values().length], indexed by key.ordinal()</span>
+<span class="cmt">// No hashing! No collisions! O(1) array access!</span>
+<span class="tp">EnumMap</span>&lt;<span class="tp">DayOfWeek</span>, <span class="tp">String</span>&gt; schedule = <span class="kw">new</span> <span class="tp">EnumMap</span>&lt;&gt;(<span class="tp">DayOfWeek</span>.<span class="kw">class</span>);
+
+<span class="cmt">// Java 21 SequencedCollection: unified first/last/reversed API!</span>
+<span class="tp">SequencedCollection</span>&lt;<span class="tp">String</span>&gt; seq = <span class="kw">new</span> <span class="tp">LinkedHashSet</span>&lt;&gt;();
+seq.addFirst(<span class="str">"head"</span>);
+seq.addLast(<span class="str">"tail"</span>);
+<span class="tp">SequencedCollection</span>&lt;<span class="tp">String</span>&gt; rev = seq.reversed(); <span class="cmt">// Live reverse view!</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- MODULE 4: MEMORY & DECISION MATRIX                                    -->
+  <!-- ===================================================================== -->
+  <section id="tab-matrix" class="module-view">
+    <div class="card mb-12">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Interactive "Which Data Structure?" Advisor</div>
+          <div class="card-sub">Select your constraints to get the optimal JDK or Library recommendation</div>
+        </div>
+        <span class="badge">ARCHITECT MODE</span>
+      </div>
+
+      <div class="flex-row" id="advisorControls">
+        <div>
+          <label for="advShape" style="display:block; font-size:11px; color:var(--text-muted); font-family:var(--font-mono); margin-bottom:4px;">SHAPE</label>
+          <select id="advShape">
+            <option value="list">Ordered Sequence (List / Queue)</option>
+            <option value="set">Unique Elements (Set)</option>
+            <option value="map">Key → Value (Map)</option>
+            <option value="multi">Key → Multiple Values / Bidirectional</option>
+          </select>
+        </div>
+        <div>
+          <label for="advData" style="display:block; font-size:11px; color:var(--text-muted); font-family:var(--font-mono); margin-bottom:4px;">DATA TYPE</label>
+          <select id="advData">
+            <option value="object">Objects / Generics</option>
+            <option value="primitive">High-Volume Primitives (int/long/double)</option>
+            <option value="enum">Java Enum Keys</option>
+          </select>
+        </div>
+        <div>
+          <label for="advConc" style="display:block; font-size:11px; color:var(--text-muted); font-family:var(--font-mono); margin-bottom:4px;">CONCURRENCY / MUTABILITY</label>
+          <select id="advConc">
+            <option value="mutable">Single-Threaded Mutable</option>
+            <option value="concurrent">Multi-Threaded Concurrent</option>
+            <option value="immutable">Immutable / Functional</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="advisorResult" class="compiler-console pass mt-16"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Comprehensive Ecosystem Matrix (JDK · Guava · Eclipse · Vavr · FastUtil · Caffeine)</div>
+          <div class="card-sub">Time complexity, memory footprint per entry, null policy, and concurrency</div>
+        </div>
+        <input type="text" id="matrixFilter" aria-label="Filter ecosystem matrix" placeholder="Filter (e.g. Map, Primitive, Concurrent, Guava)..." style="width:290px;" />
+      </div>
+
+      <div class="matrix-table-wrap">
+        <table class="matrix-table" id="matrixTable">
+          <caption class="visually-hidden">Java collections and libraries comparison matrix</caption>
+          <thead>
+            <tr>
+              <th scope="col">Library</th>
+              <th scope="col">Class</th>
+              <th scope="col">Lookup / Get</th>
+              <th scope="col">Insert / Put</th>
+              <th scope="col">Memory Overhead</th>
+              <th scope="col">Nulls?</th>
+              <th scope="col">Thread-Safe?</th>
+              <th scope="col">Best Use Case</th>
+            </tr>
+          </thead>
+          <tbody id="matrixBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+  </main>
+</div>
+
+<script>
+/* ============================================================================
+ * NAVIGATION CONTROLLER
+ * ============================================================================ */
+document.querySelectorAll('#mainNav .nav-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#mainNav .nav-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.module-view').forEach(v => v.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+/* ============================================================================
+ * MODULE 1: PECS & TYPE ERASURE
+ * ============================================================================ */
+const pecsRefSelect = document.getElementById('pecsRefSelect');
+const pecsInstSelect = document.getElementById('pecsInstSelect');
+const pecsAssignEl = document.getElementById('pecsAssignmentStatus');
+const pecsOpsGrid = document.getElementById('pecsOpsGrid');
+const pecsOpDetail = document.getElementById('pecsOpDetail');
+
+const PECS_RULES = {
+  'List<Animal>': {
+    accepts: ['ArrayList<Animal>'],
+    assignErr: (inst) => `incompatible types: ${inst} cannot be converted to List<Animal> (Generics are INVARIANT!)`,
+    ops: [
+      { code: 'list.add(new Dog())', ok: true, msg: 'PASS: Dog is a subtype of Animal, and List<Animal> guarantees the backing list can hold any Animal.' },
+      { code: 'list.add(new Cat())', ok: true, msg: 'PASS: Cat is a subtype of Animal, safely accepted by List<Animal>.' },
+      { code: 'list.add(new Animal())', ok: true, msg: 'PASS: Exact type match Animal.' },
+      { code: 'Animal a = list.get(0)', ok: true, msg: 'PASS: Elements inside List<Animal> are guaranteed to be at least Animal.' },
+      { code: 'Dog d = list.get(0)', ok: false, msg: 'COMPILE ERROR: incompatible types: Animal cannot be converted to Dog (list could contain a Cat!).' },
+      { code: 'Object o = list.get(0)', ok: true, msg: 'PASS: Every Animal is an Object.' },
+    ]
+  },
+  'List<Dog>': {
+    accepts: ['ArrayList<Dog>'],
+    assignErr: (inst) => `incompatible types: ${inst} cannot be converted to List<Dog> (Invariant!)`,
+    ops: [
+      { code: 'list.add(new Dog())', ok: true, msg: 'PASS: Exact type match Dog.' },
+      { code: 'list.add(new Cat())', ok: false, msg: 'COMPILE ERROR: Cat cannot be converted to Dog.' },
+      { code: 'list.add(new Animal())', ok: false, msg: 'COMPILE ERROR: Animal cannot be converted to Dog.' },
+      { code: 'Animal a = list.get(0)', ok: true, msg: 'PASS: Every Dog returned is an Animal.' },
+      { code: 'Dog d = list.get(0)', ok: true, msg: 'PASS: Exact type match Dog.' },
+      { code: 'Object o = list.get(0)', ok: true, msg: 'PASS: Every Dog is an Object.' },
+    ]
+  },
+  'List<? extends Animal>': {
+    accepts: ['ArrayList<Dog>', 'ArrayList<Cat>', 'ArrayList<Animal>'],
+    assignErr: (inst) => `COMPILE ERROR: ${inst} does not extend Animal!`,
+    ops: [
+      { code: 'list.add(new Dog())', ok: false, msg: 'COMPILE ERROR: capture#1 of ? extends Animal. Compiler does NOT know if list is ArrayList<Cat> or ArrayList<Dog>!' },
+      { code: 'list.add(new Animal())', ok: false, msg: 'COMPILE ERROR: Producer (? extends) blocks writes to preserve type safety!' },
+      { code: 'list.add(null)', ok: true, msg: 'PASS: null is the only valid value for any reference type (though rarely useful).' },
+      { code: 'Animal a = list.get(0)', ok: true, msg: 'PASS (PECS Producer!): Whatever subtype ? is, it is guaranteed to be an Animal!' },
+      { code: 'Dog d = list.get(0)', ok: false, msg: 'COMPILE ERROR: capture#1 of ? extends Animal cannot be converted to Dog (might be a Cat!).' },
+      { code: 'Object o = list.get(0)', ok: true, msg: 'PASS: Animal is a subtype of Object.' },
+    ]
+  },
+  'List<? super Dog>': {
+    accepts: ['ArrayList<Dog>', 'ArrayList<Animal>', 'ArrayList<Object>'],
+    assignErr: (inst) => `COMPILE ERROR: ${inst} is NOT a supertype of Dog!`,
+    ops: [
+      { code: 'list.add(new Dog())', ok: true, msg: 'PASS (PECS Consumer!): Whether backing list is Dog, Animal, or Object, a Dog always fits!' },
+      { code: 'list.add(new Cat())', ok: false, msg: 'COMPILE ERROR: Backing list might be ArrayList<Dog>, which cannot hold a Cat!' },
+      { code: 'list.add(new Animal())', ok: false, msg: 'COMPILE ERROR: Backing list might be ArrayList<Dog>, which cannot hold an arbitrary Animal!' },
+      { code: 'Animal a = list.get(0)', ok: false, msg: 'COMPILE ERROR: Backing list could be ArrayList<Object>, so compiler only guarantees Object!' },
+      { code: 'Dog d = list.get(0)', ok: false, msg: 'COMPILE ERROR: Backing list could be ArrayList<Object> or ArrayList<Animal>!' },
+      { code: 'Object o = list.get(0)', ok: true, msg: 'PASS: Everything in Java inherits from Object, the safe upper bound for reads.' },
+    ]
+  },
+  'List<?>': {
+    accepts: ['ArrayList<Dog>', 'ArrayList<Cat>', 'ArrayList<Animal>', 'ArrayList<Object>'],
+    assignErr: () => '',
+    ops: [
+      { code: 'list.add(new Dog())', ok: false, msg: 'COMPILE ERROR: List<?> is List<? extends Object>. Cannot add anything except null!' },
+      { code: 'list.add(new Object())', ok: false, msg: 'COMPILE ERROR: Cannot add Object to List<?>.' },
+      { code: 'list.add(null)', ok: true, msg: 'PASS: Only null is allowed.' },
+      { code: 'Animal a = list.get(0)', ok: false, msg: 'COMPILE ERROR: Object cannot be converted to Animal.' },
+      { code: 'Object o = list.get(0)', ok: true, msg: 'PASS: Safe to read as Object.' },
+      { code: 'int s = list.size()', ok: true, msg: 'PASS: Type-independent methods (size, clear, isEmpty) always work on List<?>.' },
+    ]
+  }
+};
+
+function renderPECS() {
+  const ref = pecsRefSelect.value;
+  const inst = pecsInstSelect.value;
+  const rule = PECS_RULES[ref];
+  const validAssign = rule.accepts.includes(inst);
+
+  if (validAssign) {
+    pecsAssignEl.className = 'compiler-console pass';
+    pecsAssignEl.innerHTML = `<span style="color:var(--emerald); font-weight:700;">✔ JAVAC COMPILE OK:</span> <code>${ref} list = new ${inst}();</code>`;
+  } else {
+    pecsAssignEl.className = 'compiler-console fail';
+    pecsAssignEl.innerHTML = `<span style="color:var(--rose); font-weight:700;">✖ JAVAC ERROR:</span> ${rule.assignErr(inst)}`;
+  }
+
+  pecsOpsGrid.replaceChildren();
+  rule.ops.forEach((op, idx) => {
+    const div = document.createElement('div');
+    div.className = `op-card ${op.ok ? 'ok' : 'err-card'}`;
+    div.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span style="color:${op.ok ? 'var(--emerald)' : 'var(--rose)'}; font-weight:700;">${op.ok ? '✔ COMPILES' : '✖ ERROR'}</span>
+      </div>
+      <div style="color:var(--text-primary);">${op.code};</div>
+    `;
+    div.addEventListener('click', () => {
+      document.querySelectorAll('.op-card').forEach(c => c.classList.remove('selected-op'));
+      div.classList.add('selected-op');
+      pecsOpDetail.style.color = op.ok ? 'var(--emerald)' : 'var(--rose)';
+      pecsOpDetail.textContent = op.msg;
+    });
+    if (idx === 0) {
+      div.classList.add('selected-op');
+      pecsOpDetail.style.color = op.ok ? 'var(--emerald)' : 'var(--rose)';
+      pecsOpDetail.textContent = op.msg;
+    }
+    pecsOpsGrid.appendChild(div);
+  });
+}
+pecsRefSelect.addEventListener('change', renderPECS);
+pecsInstSelect.addEventListener('change', renderPECS);
+renderPECS();
+
+/* Type Erasure Toggle */
+let showErased = false;
+let currentErasureTab = 'bounded';
+const erasureSnippets = {
+  bounded: {
+    source: `<span class="kw">public class</span> <span class="tp">Box</span>&lt;<span class="tp">T</span> <span class="kw">extends</span> <span class="tp">Number</span>&gt; {
+  <span class="kw">private</span> <span class="tp">T</span> value;
+  <span class="kw">public</span> <span class="tp">T</span> get() { <span class="kw">return</span> value; }
+}
+<span class="tp">Box</span>&lt;<span class="tp">Integer</span>&gt; b = <span class="kw">new</span> <span class="tp">Box</span>&lt;&gt;();
+<span class="tp">Integer</span> x = b.get();`,
+    erased: `<span class="kw">public class</span> <span class="tp">Box</span> {
+  <span class="kw">private</span> <span class="hl-erased">Number</span> value; <span class="cmt">// T erased to its upper bound (Number, or Object if unbounded)!</span>
+  <span class="kw">public</span> <span class="hl-erased">Number</span> get() { <span class="kw">return</span> value; }
+}
+<span class="hl-erased">Box</span> b = <span class="kw">new</span> <span class="hl-erased">Box</span>();
+<span class="tp">Integer</span> x = (<span class="hl-erased">Integer</span>) b.get(); <span class="cmt">// Synthetic CHECKCAST inserted by javac!</span>`,
+    noteSrc: 'Source View: Unbounded <T> erases to Object; Bounded <T extends Number> erases to Number.',
+    noteErased: 'Bytecode View: Only ONE Box class exists at runtime! Every caller receives an injected synthetic (Integer) cast.'
+  },
+  bridge: {
+    source: `<span class="kw">class</span> <span class="tp">Node</span>&lt;<span class="tp">T</span>&gt; {
+  <span class="kw">public void</span> setData(<span class="tp">T</span> data) { ... }
+}
+<span class="kw">class</span> <span class="tp">IntNode</span> <span class="kw">extends</span> <span class="tp">Node</span>&lt;<span class="tp">Integer</span>&gt; {
+  <span class="kw">@Override</span>
+  <span class="kw">public void</span> setData(<span class="tp">Integer</span> data) { ... }
+}`,
+    erased: `<span class="kw">class</span> <span class="tp">Node</span> {
+  <span class="kw">public void</span> setData(<span class="hl-erased">Object</span> data) { ... }
+}
+<span class="kw">class</span> <span class="tp">IntNode</span> <span class="kw">extends</span> <span class="tp">Node</span> {
+  <span class="kw">public void</span> setData(<span class="tp">Integer</span> data) { ... }
+  <span class="cmt">// JAVAC SYNTHETIC BRIDGE METHOD preserves polymorphism after erasure:</span>
+  <span class="hl-erased">public synthetic bridge void setData(Object x) { setData((Integer) x); }</span>
+}`,
+    noteSrc: 'Source View: IntNode overrides setData(T) with setData(Integer).',
+    noteErased: 'Bytecode View: Without the compiler-generated Bridge Method, setData(Integer) would overload instead of override setData(Object)!'
+  },
+  reifiable: {
+    source: `<span class="cmt">// ILLEGAL: Generic arrays are NOT type-safe due to array covariance + erasure</span>
+<span class="err">List&lt;String&gt;[] arr = new ArrayList&lt;String&gt;[10];</span> <span class="cmt">// COMPILE ERROR!</span>
+
+<span class="cmt">// Also illegal: instanceof parameterized type (erased at runtime!)</span>
+<span class="err">if (obj instanceof List&lt;String&gt;) {}</span> <span class="cmt">// COMPILE ERROR!</span>
+<span class="kw">if</span> (obj <span class="kw">instanceof</span> <span class="tp">List</span>&lt;?&gt;) {} <span class="cmt">// LEGAL: Unbounded wildcard is reifiable!</span>`,
+    erased: `<span class="cmt">// Why new List&lt;String&gt;[10] is banned:</span>
+<span class="hl-erased">Object[]</span> objArr = <span class="kw">new</span> <span class="hl-erased">List</span>[<span class="num">10</span>];
+objArr[<span class="num">0</span>] = <span class="tp">List</span>.of(<span class="num">42</span>); <span class="cmt">// ArrayStore check sees raw List[] -> SUCCEEDS! Heap Pollution!</span>
+<span class="tp">String</span> s = ((<span class="tp">List</span>&lt;<span class="tp">String</span>&gt;) objArr[<span class="num">0</span>]).get(<span class="num">0</span>); <span class="cmt">// 💥 ClassCastException at runtime!</span>
+
+<span class="cmt">// Fix: Always prefer List&lt;List&lt;String&gt;&gt; and @SafeVarargs on varargs methods.</span>`,
+    noteSrc: 'Source View: Non-reifiable types lose type info at runtime, so "new T[]", "new List<String>[]", and "instanceof List<String>" are forbidden.',
+    noteErased: 'Bytecode View: At runtime JVM only sees raw List[] and cannot detect you put List<Integer> into a List<String>[]!'
+  }
+};
+
+function renderErasure() {
+  const data = erasureSnippets[currentErasureTab];
+  document.getElementById('erasureCodeBox').innerHTML = showErased ? data.erased : data.source;
+  document.getElementById('erasureExplain').textContent = showErased ? data.noteErased : data.noteSrc;
+  const btn = document.getElementById('toggleErasureBtn');
+  btn.textContent = showErased ? '◀ Back to Java Source' : '⚡ View Erased Bytecode';
+  btn.className = showErased ? 'btn btn-primary' : 'btn btn-amber';
+}
+
+document.getElementById('toggleErasureBtn').addEventListener('click', () => {
+  showErased = !showErased;
+  renderErasure();
+});
+document.querySelectorAll('#erasureTabs .pill-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('#erasureTabs .pill-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    currentErasureTab = tab.dataset.erasure;
+    renderErasure();
+  });
+});
+renderErasure();
+
+/* ============================================================================
+ * MODULE 2: INTERACTIVE DATA STRUCTURES ENGINE
+ * ============================================================================ */
+let activeDS = 'hashmap';
+
+const DS_STATE = {
+  hashmap: {
+    capacity: 16,
+    loadFactor: 0.75,
+    buckets: Array.from({ length: 16 }, () => []),
+    lastLog: 'Initialized HashMap(capacity=16, loadFactor=0.75, threshold=12).',
+  },
+  arraylist: {
+    capacity: 4,
+    data: ['"A"', '"B"', '"C"'],
+    highlightIdx: -1,
+    lastLog: 'Initialized ArrayList with internal capacity=4, size=3.',
+  },
+  arraydeque: {
+    capacity: 8,
+    buf: Array(8).fill(null),
+    head: 0,
+    tail: 0,
+    size: 0,
+    lastLog: 'Initialized circular ring buffer ArrayDeque(capacity=8).',
+  },
+  treemap: {
+    root: null,
+    lastSearchPath: [],
+    lastLog: 'Initialized TreeMap (Red-Black Self-Balancing BST).',
+  },
+  linkedlist: {
+    nodes: ['"Alpha"', '"Beta"', '"Gamma"'],
+    highlightIdx: -1,
+    lastLog: 'Initialized doubly-linked list (each node carries 24B overhead + prev/next refs).',
+  },
+  concurrenthashmap: {
+    buckets: [
+      { idx: 0, nodes: ['k1=10'], status: 'idle' },
+      { idx: 1, nodes: [], status: 'idle' },
+      { idx: 2, nodes: ['k3=30', 'k9=90'], status: 'idle' },
+      { idx: 3, nodes: [], status: 'idle' },
+      { idx: 4, nodes: ['k4=40'], status: 'idle' },
+      { idx: 5, nodes: ['k7=70'], status: 'idle' },
+    ],
+    lastLog: 'ConcurrentHashMap (Java 8+): Lock-free CAS on empty bins; synchronized(head) only on colliding bin!',
+  }
+};
+
+// Seed HashMap
+function jdkHash(str) {
+  let h = 0;
+  for (let i = 0; i < str.length; i++) {
+    h = (Math.imul(31, h) + str.charCodeAt(i)) | 0;
+  }
+  return h ^ (h >>> 16);
+}
+function hmPut(key, val, forceBucket = null) {
+  const st = DS_STATE.hashmap;
+  const h = forceBucket !== null ? forceBucket : Math.abs(jdkHash(key));
+  const idx = forceBucket !== null ? forceBucket % st.capacity : (h & (st.capacity - 1));
+  const bin = st.buckets[idx];
+  const existing = bin.find(n => n.key === key);
+  if (existing) {
+    existing.val = val;
+    st.lastLog = `Updated existing key "${key}" in bucket[${idx}].`;
+    return;
+  }
+  bin.push({ key, val, hash: h });
+
+  const totalSize = st.buckets.reduce((s, b) => s + b.length, 0);
+  if (bin.length >= 8 && st.capacity >= 64) {
+    st.lastLog = `⚡ TREEIFIED! Bucket[${idx}] reached ${bin.length} nodes & capacity=${st.capacity} ≥ 64 → converted LinkedList to Red-Black Tree!`;
+  } else if (bin.length >= 8 && st.capacity < 64) {
+    // JDK calls treeifyBin -> resizes if table.length < MIN_TREEIFY_CAPACITY (64)
+    hmResize();
+    st.lastLog = `Bucket[${idx}] hit 8 nodes while capacity < 64 (MIN_TREEIFY_CAPACITY) → JDK triggered RESIZE instead of treeifying!`;
+    return;
+  } else {
+    st.lastLog = `put("${key}", ${val}) → hash=${h} → bucket[${idx}] (bin size: ${bin.length}).`;
+  }
+
+  if (totalSize > st.capacity * st.loadFactor) {
+    hmResize();
+  }
+}
+function hmResize() {
+  const st = DS_STATE.hashmap;
+  const oldBuckets = st.buckets;
+  st.capacity = Math.min(st.capacity * 2, 64);
+  st.buckets = Array.from({ length: st.capacity }, () => []);
+  oldBuckets.forEach(bin => {
+    bin.forEach(item => {
+      const idx = item.forcedBucket !== undefined
+        ? (item.forcedBucket % st.capacity)
+        : (Math.abs(item.hash) & (st.capacity - 1));
+      st.buckets[idx].push(item);
+    });
+  });
+}
+
+// Seed initial HashMap items
+hmPut('Java', 21);
+hmPut('Guava', 33);
+hmPut('Vavr', 10);
+hmPut('Eclipse', 11);
+
+// Seed ArrayDeque
+function adAddLast(val) {
+  const st = DS_STATE.arraydeque;
+  if ((st.tail + 1) % st.capacity === st.head && st.size > 0) {
+    // Double capacity
+    const newCap = st.capacity * 2;
+    const newBuf = Array(newCap).fill(null);
+    for (let i = 0; i < st.size; i++) {
+      newBuf[i] = st.buf[(st.head + i) % st.capacity];
+    }
+    st.buf = newBuf;
+    st.head = 0;
+    st.tail = st.size;
+    st.capacity = newCap;
+  }
+  st.buf[st.tail] = val;
+  st.tail = (st.tail + 1) & (st.capacity - 1);
+  st.size++;
+  st.lastLog = `addLast("${val}") → tail wrapped to index ${st.tail} (size=${st.size}).`;
+}
+function adAddFirst(val) {
+  const st = DS_STATE.arraydeque;
+  if (st.size >= st.capacity - 1) {
+    const newCap = st.capacity * 2;
+    const newBuf = Array(newCap).fill(null);
+    for (let i = 0; i < st.size; i++) {
+      newBuf[i] = st.buf[(st.head + i) % st.capacity];
+    }
+    st.buf = newBuf;
+    st.head = 0;
+    st.tail = st.size;
+    st.capacity = newCap;
+  }
+  st.head = (st.head - 1 + st.capacity) & (st.capacity - 1);
+  st.buf[st.head] = val;
+  st.size++;
+  st.lastLog = `addFirst("${val}") → head decremented circularly to index ${st.head}.`;
+}
+function adPollFirst() {
+  const st = DS_STATE.arraydeque;
+  if (st.size === 0) { st.lastLog = 'Deque is empty!'; return; }
+  const val = st.buf[st.head];
+  st.buf[st.head] = null;
+  st.head = (st.head + 1) & (st.capacity - 1);
+  st.size--;
+  st.lastLog = `pollFirst() → returned "${val}", head moved to ${st.head}.`;
+}
+adAddLast('T1'); adAddLast('T2'); adAddLast('T3');
+
+// Red-Black Tree Implementation for TreeMap
+const RED = true, BLACK = false;
+function isRed(n) { return n !== null && n.color === RED; }
+function rotateLeft(h) {
+  const x = h.right;
+  h.right = x.left;
+  x.left = h;
+  x.color = h.color;
+  h.color = RED;
+  return x;
+}
+function rotateRight(h) {
+  const x = h.left;
+  h.left = x.right;
+  x.right = h;
+  x.color = h.color;
+  h.color = RED;
+  return x;
+}
+function flipColors(h) {
+  h.color = !h.color;
+  if (h.left) h.left.color = !h.left.color;
+  if (h.right) h.right.color = !h.right.color;
+}
+function rbInsert(h, key) {
+  if (h === null) return { key, left: null, right: null, color: RED };
+  if (key < h.key) h.left = rbInsert(h.left, key);
+  else if (key > h.key) h.right = rbInsert(h.right, key);
+  else return h;
+
+  if (isRed(h.right) && !isRed(h.left)) h = rotateLeft(h);
+  if (isRed(h.left) && isRed(h.left.left)) h = rotateRight(h);
+  if (isRed(h.left) && isRed(h.right)) flipColors(h);
+  return h;
+}
+function tmPut(key) {
+  DS_STATE.treemap.root = rbInsert(DS_STATE.treemap.root, key);
+  DS_STATE.treemap.root.color = BLACK;
+  DS_STATE.treemap.lastLog = `put(${key}) → balanced Red-Black Tree (root is always BLACK).`;
+}
+[40, 20, 60, 10, 30, 50, 70, 25].forEach(tmPut);
+
+function renderDS() {
+  const titleEl = document.getElementById('dsTitle');
+  const subEl = document.getElementById('dsSubtitle');
+  const badgeEl = document.getElementById('dsBadge');
+  const ctrlEl = document.getElementById('dsControls');
+  const hudEl = document.getElementById('dsHud');
+  const canvasEl = document.getElementById('dsCanvas');
+  const logEl = document.getElementById('dsLog');
+  const intEl = document.getElementById('dsInternals');
+
+  if (activeDS === 'hashmap') {
+    const st = DS_STATE.hashmap;
+    const total = st.buckets.reduce((s, b) => s + b.length, 0);
+    const threshold = Math.floor(st.capacity * st.loadFactor);
+    titleEl.textContent = 'java.util.HashMap<K, V>';
+    subEl.textContent = 'Power-of-2 bucket array + hash perturbation + Java 8 Red-Black Treeification';
+    badgeEl.textContent = 'O(1) AVG · O(log N) WORST';
+
+    ctrlEl.innerHTML = `
+      <input type="text" id="hmKeyIn" aria-label="HashMap key" placeholder="Key (e.g. Redis)" value="Kafka" style="width:130px" />
+      <input type="number" id="hmValIn" aria-label="HashMap value" value="99" style="width:74px" />
+      <button class="btn btn-primary" id="hmPutBtn">+ put(K, V)</button>
+      <button class="btn btn-amber" id="hmCollideBtn">⚡ Force 8-Node Collision → Treeify!</button>
+      <button class="btn btn-rose" id="hmResetBtn">Reset</button>
+    `;
+    document.getElementById('hmPutBtn').onclick = () => {
+      const k = document.getElementById('hmKeyIn').value.trim() || ('K' + Math.floor(Math.random()*99));
+      const v = document.getElementById('hmValIn').value || 1;
+      hmPut(k, v);
+      renderDS();
+    };
+    document.getElementById('hmCollideBtn').onclick = () => {
+      // Ensure capacity >= 64 first or let it grow and treeify bucket 3
+      st.capacity = 64;
+      st.buckets = Array.from({ length: 64 }, () => []);
+      for (let i = 1; i <= 8; i++) {
+        st.buckets[3].push({ key: `Col#${i}`, val: i * 10, hash: 3, forcedBucket: 3 });
+      }
+      st.lastLog = '⚡ TREEIFIED! Capacity=64 (≥ MIN_TREEIFY_CAPACITY) & bucket[3] hit 8 nodes → converted LinkedList into Red-Black TreeNode!';
+      renderDS();
+    };
+    document.getElementById('hmResetBtn').onclick = () => {
+      st.capacity = 16;
+      st.buckets = Array.from({ length: 16 }, () => []);
+      hmPut('Java', 21); hmPut('Guava', 33); hmPut('Vavr', 10);
+      renderDS();
+    };
+
+    hudEl.innerHTML = `
+      <div class="hud-metrics">
+        <div class="metric">Capacity: <strong>${st.capacity}</strong></div>
+        <div class="metric">Size: <strong>${total}</strong></div>
+        <div class="metric">Load Factor: <strong>0.75 (Threshold: ${threshold})</strong></div>
+        <div class="metric">Treeify Threshold: <strong style="color:var(--rose);">8</strong></div>
+      </div>
+    `;
+
+    let html = '<div class="bucket-grid">';
+    st.buckets.forEach((bin, i) => {
+      if (st.capacity > 16 && bin.length === 0 && i > 11 && i !== 3) return; // keep compact when expanded
+      const isTree = bin.length >= 8 && st.capacity >= 64;
+      html += `<div class="bucket-row">
+        <div class="bucket-idx ${isTree ? 'treeified' : ''}">
+          <span>[${i}]</span>
+          <span>${isTree ? '🌲RB' : bin.length ? `n=${bin.length}` : 'null'}</span>
+        </div>
+        <div class="bucket-chain">`;
+      if (bin.length === 0) {
+        html += `<span style="color:var(--text-muted); font-family:var(--font-mono); font-size:11px;">—</span>`;
+      } else {
+        bin.forEach((node, idx) => {
+          const rbClass = isTree ? (idx % 2 === 0 ? 'rb-black' : 'rb-red') : '';
+          html += `<div class="hm-node ${rbClass}"><strong>${node.key}</strong>:${node.val}</div>`;
+          if (idx < bin.length - 1) html += `<span class="hm-arrow">${isTree ? '⇄' : '→'}</span>`;
+        });
+      }
+      html += `</div></div>`;
+    });
+    if (st.capacity > 16) {
+      html += `<div style="font-family:var(--font-mono); font-size:11px; color:var(--text-muted); padding:6px;">(Showing active buckets &amp; first 12 slots out of ${st.capacity} total capacity)</div>`;
+    }
+    html += '</div>';
+    canvasEl.innerHTML = html;
+    logEl.textContent = st.lastLog;
+
+    intEl.innerHTML = `
+      <div class="code-box">
+<span class="cmt">// 1. Hash perturbation spreads high bits down!</span>
+<span class="kw">static final int</span> hash(<span class="tp">Object</span> key) {
+  <span class="kw">int</span> h;
+  <span class="kw">return</span> (key == <span class="kw">null</span>) ? <span class="num">0</span> : (h = key.hashCode()) ^ (h >>> <span class="num">16</span>);
+}
+<span class="cmt">// 2. Fast modulo via bitwise AND (requires power-of-2 capacity):</span>
+<span class="kw">int</span> bucketIndex = (n - <span class="num">1</span>) &amp; hash;
+      </div>
+      <div class="mt-12 text-muted" style="font-size:12.5px; display:flex; flex-direction:column; gap:8px;">
+        <div>• <strong>DoS Protection (Java 8+):</strong> If hash collisions pile up (<code class="mono">bin.length ≥ 8</code>) AND table size <code class="mono">≥ 64</code>, the linked list morphs into a balanced Red-Black tree, turning worst-case <code class="mono">O(N)</code> into <code class="mono">O(log N)</code>.</div>
+        <div>• <strong>Node Memory:</strong> Each <code class="mono">Node&lt;K,V&gt;</code> object takes ~32 bytes (<code class="mono">hash, key, val, next</code>). <code class="mono">TreeNode</code> takes ~56 bytes.</div>
+      </div>
+    `;
+  }
+
+  else if (activeDS === 'arraylist') {
+    const st = DS_STATE.arraylist;
+    titleEl.textContent = 'java.util.ArrayList<E>';
+    subEl.textContent = 'Contiguous Object[] elementData with lazy capacity=10 and 1.5x growth factor';
+    badgeEl.textContent = 'O(1) RANDOM ACCESS';
+
+    ctrlEl.innerHTML = `
+      <input type="text" id="alValIn" aria-label="ArrayList element value" value='"D"' style="width:90px" />
+      <button class="btn btn-primary" id="alAddBtn">+ add(E)</button>
+      <button class="btn btn-amber" id="alInsertZeroBtn">+ add(0, E) [Shift!]</button>
+      <button class="btn btn-rose" id="alPopBtn">- removeLast()</button>
+    `;
+    document.getElementById('alAddBtn').onclick = () => {
+      const val = document.getElementById('alValIn').value || '"X"';
+      if (st.data.length === st.capacity) {
+        const oldCap = st.capacity;
+        st.capacity = oldCap + (oldCap >> 1);
+        st.lastLog = `⚡ RESIZED! Arrays.copyOf(elementData, ${st.capacity}) [old + (old >> 1) ≈ 1.5x]. Added ${val}.`;
+      } else {
+        st.lastLog = `add(${val}) in O(1) at elementData[${st.data.length}].`;
+      }
+      st.data.push(val);
+      st.highlightIdx = st.data.length - 1;
+      renderDS();
+    };
+    document.getElementById('alInsertZeroBtn').onclick = () => {
+      const val = document.getElementById('alValIn').value || '"Z"';
+      if (st.data.length === st.capacity) {
+        st.capacity = st.capacity + (st.capacity >> 1);
+      }
+      st.data.unshift(val);
+      st.highlightIdx = 0;
+      st.lastLog = `add(0, ${val}) → System.arraycopy shifted all ${st.data.length - 1} elements right → O(N)!`;
+      renderDS();
+    };
+    document.getElementById('alPopBtn').onclick = () => {
+      if (st.data.length === 0) return;
+      const rem = st.data.pop();
+      st.highlightIdx = -1;
+      st.lastLog = `Removed ${rem}. Note: elementData[size] is set to null to avoid GC memory leak, capacity stays ${st.capacity}!`;
+      renderDS();
+    };
+
+    hudEl.innerHTML = `
+      <div class="hud-metrics">
+        <div class="metric">elementData.length (Capacity): <strong>${st.capacity}</strong></div>
+        <div class="metric">size: <strong>${st.data.length}</strong></div>
+        <div class="metric">Growth Formula: <strong>old + (old &gt;&gt; 1)</strong></div>
+      </div>
+    `;
+
+    let html = '<div class="array-track">';
+    for (let i = 0; i < st.capacity; i++) {
+      const filled = i < st.data.length;
+      const hl = i === st.highlightIdx;
+      html += `<div class="array-cell ${filled ? 'filled' : 'empty'} ${hl ? 'highlight' : ''}">
+        <span class="idx">[${i}]</span>
+        <span class="val">${filled ? st.data[i] : 'null'}</span>
+      </div>`;
+    }
+    html += '</div>';
+    canvasEl.innerHTML = html;
+    logEl.textContent = st.lastLog;
+
+    intEl.innerHTML = `
+      <div class="code-box">
+<span class="kw">private int</span> newCapacity(<span class="kw">int</span> minCapacity) {
+  <span class="kw">int</span> oldCapacity = elementData.length;
+  <span class="kw">int</span> newCapacity = oldCapacity + (oldCapacity >> <span class="num">1</span>); <span class="cmt">// 1.5x</span>
+  <span class="kw">return</span> newCapacity;
+}
+      </div>
+      <div class="mt-12 text-muted" style="font-size:12.5px; display:flex; flex-direction:column; gap:8px;">
+        <div>• <strong>RandomAccess Marker:</strong> Implements <code class="mono">RandomAccess</code>; <code class="mono">get(i)</code> compiles to direct array offset lookup.</div>
+        <div>• <strong>Pro Tip:</strong> Pass initial capacity <code class="mono">new ArrayList&lt;&gt;(expectedSize)</code> when known to avoid intermediate <code class="mono">Arrays.copyOf</code> allocations.</div>
+      </div>
+    `;
+  }
+
+  else if (activeDS === 'arraydeque') {
+    const st = DS_STATE.arraydeque;
+    titleEl.textContent = 'java.util.ArrayDeque<E>';
+    subEl.textContent = 'Circular Ring Buffer (faster than Stack & LinkedList for Queue/Deque)';
+    badgeEl.textContent = 'NO NULLS · O(1) ENDS';
+
+    ctrlEl.innerHTML = `
+      <input type="text" id="adValIn" aria-label="ArrayDeque element value" value="T4" style="width:80px" />
+      <button class="btn btn-primary" id="adAddLastBtn">+ addLast()</button>
+      <button class="btn btn-violet" id="adAddFirstBtn">+ addFirst()</button>
+      <button class="btn btn-rose" id="adPollBtn">- pollFirst()</button>
+    `;
+    document.getElementById('adAddLastBtn').onclick = () => { adAddLast(document.getElementById('adValIn').value || 'X'); renderDS(); };
+    document.getElementById('adAddFirstBtn').onclick = () => { adAddFirst(document.getElementById('adValIn').value || 'X'); renderDS(); };
+    document.getElementById('adPollBtn').onclick = () => { adPollFirst(); renderDS(); };
+
+    hudEl.innerHTML = `
+      <div class="hud-metrics">
+        <div class="metric">Capacity: <strong>${st.capacity}</strong></div>
+        <div class="metric">Size: <strong>${st.size}</strong></div>
+        <div class="metric" style="color:var(--emerald);">head: <strong>${st.head}</strong></div>
+        <div class="metric" style="color:var(--amber);">tail: <strong>${st.tail}</strong></div>
+      </div>
+    `;
+
+    // Render SVG Circular Ring Buffer
+    const cx = 260, cy = 155, r = 110;
+    let svg = `<svg role="img" aria-label="ArrayDeque circular ring buffer diagram" viewBox="0 0 520 310" width="100%" height="310">`;
+    for (let i = 0; i < st.capacity; i++) {
+      const angle = (i / st.capacity) * Math.PI * 2 - Math.PI / 2;
+      const x = cx + Math.cos(angle) * r;
+      const y = cy + Math.sin(angle) * r;
+      const val = st.buf[i];
+      const isHead = i === st.head;
+      const isTail = i === st.tail;
+      const stroke = isHead ? '#34d399' : isTail ? '#fbbf24' : val !== null ? '#38bdf8' : 'rgba(148,163,184,0.25)';
+      const fill = val !== null ? 'rgba(56,189,248,0.14)' : '#121826';
+      svg += `<circle cx="${x}" cy="${y}" r="25" fill="${fill}" stroke="${stroke}" stroke-width="${isHead || isTail ? 2.5 : 1.5}" />`;
+      svg += `<text x="${x}" y="${y - 4}" text-anchor="middle" fill="#64748b" font-family="JetBrains Mono" font-size="9">[${i}]</text>`;
+      svg += `<text x="${x}" y="${y + 11}" text-anchor="middle" fill="#f1f5f9" font-family="JetBrains Mono" font-size="11" font-weight="700">${val ?? 'null'}</text>`;
+
+      if (isHead) {
+        const lx = cx + Math.cos(angle) * (r + 38);
+        const ly = cy + Math.sin(angle) * (r + 38);
+        svg += `<text x="${lx}" y="${ly}" text-anchor="middle" fill="#34d399" font-family="JetBrains Mono" font-size="11" font-weight="700">HEAD</text>`;
+      }
+      if (isTail) {
+        const lx = cx + Math.cos(angle) * (r - 40);
+        const ly = cy + Math.sin(angle) * (r - 40);
+        svg += `<text x="${lx}" y="${ly}" text-anchor="middle" fill="#fbbf24" font-family="JetBrains Mono" font-size="10.5" font-weight="700">TAIL</text>`;
+      }
+    }
+    svg += `<text x="${cx}" y="${cy}" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono" font-size="11">Ring Buffer</text></svg>`;
+    canvasEl.innerHTML = svg;
+    logEl.textContent = st.lastLog;
+
+    intEl.innerHTML = `
+      <div class="code-box">
+<span class="cmt">// Circular wrap-around without branching using bitwise mask (cap is power-of-2 in older JDK, inc/dec mod in JDK 11+):</span>
+head = (head - <span class="num">1</span>) &amp; (elements.length - <span class="num">1</span>);
+      </div>
+      <div class="mt-12 text-muted" style="font-size:12.5px; display:flex; flex-direction:column; gap:8px;">
+        <div>• <strong>Always prefer over Stack &amp; LinkedList:</strong> <code class="mono">java.util.Stack</code> is synchronized on every call (slow!), and <code class="mono">LinkedList</code> allocates a 24B Node object per push. <code class="mono">ArrayDeque</code> uses a single cache-friendly array!</div>
+        <div>• <strong>Why no nulls?</strong> <code class="mono">poll()</code> returns <code class="mono">null</code> to signal empty, so <code class="mono">null</code> elements are disallowed.</div>
+      </div>
+    `;
+  }
+
+  else if (activeDS === 'treemap') {
+    const st = DS_STATE.treemap;
+    titleEl.textContent = 'java.util.TreeMap<K, V> (Red-Black Tree)';
+    subEl.textContent = 'Self-balancing Binary Search Tree guaranteeing O(log N) operations & sorted key iteration';
+    badgeEl.textContent = 'SORTED · O(log N)';
+
+    ctrlEl.innerHTML = `
+      <input type="number" id="tmKeyIn" aria-label="TreeMap key" value="35" style="width:84px" />
+      <button class="btn btn-primary" id="tmPutBtn">+ put(key)</button>
+      <button class="btn btn-amber" id="tmSearchBtn">🔍 Trace Search</button>
+      <button class="btn btn-rose" id="tmResetBtn">Reset Tree</button>
+    `;
+    document.getElementById('tmPutBtn').onclick = () => {
+      const k = parseInt(document.getElementById('tmKeyIn').value, 10);
+      if (!isNaN(k)) { tmPut(k); st.lastSearchPath = []; renderDS(); }
+    };
+    document.getElementById('tmSearchBtn').onclick = () => {
+      const target = parseInt(document.getElementById('tmKeyIn').value, 10);
+      const path = [];
+      let cur = st.root;
+      let found = false;
+      while (cur) {
+        path.push(cur.key);
+        if (target === cur.key) { found = true; break; }
+        cur = target < cur.key ? cur.left : cur.right;
+      }
+      st.lastSearchPath = path;
+      st.lastLog = found
+        ? `✔ Found ${target} in ${path.length} comparisons: ${path.join(' → ')}`
+        : `✖ Key ${target} not found. Traversed ${path.length} nodes: ${path.join(' → ')}`;
+      renderDS();
+    };
+    document.getElementById('tmResetBtn').onclick = () => {
+      st.root = null; st.lastSearchPath = [];
+      [40, 20, 60, 10, 30, 50, 70, 25].forEach(tmPut);
+      renderDS();
+    };
+
+    hudEl.innerHTML = `
+      <div class="hud-metrics">
+        <div class="metric">Backing Structure: <strong>Red-Black Tree</strong></div>
+        <div class="metric">Ordering: <strong>Comparable / Comparator</strong></div>
+      </div>
+    `;
+
+    // Layout Tree SVG
+    const nodes = [], edges = [];
+    function layout(node, x, y, dx) {
+      if (!node) return;
+      nodes.push({ key: node.key, color: node.color, x, y });
+      if (node.left) {
+        edges.push({ x1: x, y1: y, x2: x - dx, y2: y + 60 });
+        layout(node.left, x - dx, y + 60, dx * 0.52);
+      }
+      if (node.right) {
+        edges.push({ x1: x, y1: y, x2: x + dx, y2: y + 60 });
+        layout(node.right, x + dx, y + 60, dx * 0.52);
+      }
+    }
+    layout(st.root, 270, 34, 120);
+
+    let svg = `<svg role="img" aria-label="TreeMap Red-Black binary search tree diagram" viewBox="0 0 540 300" width="100%" height="300">`;
+    edges.forEach(e => {
+      svg += `<line x1="${e.x1}" y1="${e.y1}" x2="${e.x2}" y2="${e.y2}" stroke="rgba(148,163,184,0.35)" stroke-width="2" />`;
+    });
+    nodes.forEach(n => {
+      const inPath = st.lastSearchPath.includes(n.key);
+      const fill = n.color === RED ? '#be123c' : '#1e293b';
+      const stroke = inPath ? '#fbbf24' : n.color === RED ? '#fb7185' : '#94a3b8';
+      svg += `<circle cx="${n.x}" cy="${n.y}" r="18" fill="${fill}" stroke="${stroke}" stroke-width="${inPath ? 3 : 2}" />`;
+      svg += `<text x="${n.x}" y="${n.y + 4}" text-anchor="middle" fill="#fff" font-family="JetBrains Mono" font-size="11.5" font-weight="700">${n.key}</text>`;
+    });
+    svg += `</svg>`;
+    canvasEl.innerHTML = svg;
+    logEl.textContent = st.lastLog;
+
+    intEl.innerHTML = `
+      <div class="code-box">
+<span class="cmt">// NavigableMap power methods (O(log N)):</span>
+map.floorKey(<span class="num">28</span>);   <span class="cmt">// greatest key ≤ 28</span>
+map.ceilingKey(<span class="num">28</span>); <span class="cmt">// least key ≥ 28</span>
+map.subMap(<span class="num">20</span>, <span class="num">50</span>); <span class="cmt">// live range view!</span>
+      </div>
+      <div class="mt-12 text-muted" style="font-size:12.5px;">
+        <strong>Red-Black Invariants:</strong> Root is black, no two consecutive red nodes, every path to null has the same number of black nodes → height is strictly ≤ <code class="mono">2·log₂(N+1)</code>.
+      </div>
+    `;
+  }
+
+  else if (activeDS === 'linkedlist') {
+    const st = DS_STATE.linkedlist;
+    titleEl.textContent = 'java.util.LinkedList<E>';
+    subEl.textContent = 'Doubly-linked Nodes scattered in heap (prev ← item → next)';
+    badgeEl.textContent = 'O(N) RANDOM GET';
+
+    ctrlEl.innerHTML = `
+      <input type="text" id="llValIn" aria-label="LinkedList node value" value='"Delta"' style="width:90px" />
+      <button class="btn btn-primary" id="llAddBtn">+ addLast()</button>
+      <button class="btn btn-amber" id="llGetBtn">🔍 get(index 2) [O(N)]</button>
+      <button class="btn btn-rose" id="llRemBtn">- removeFirst()</button>
+    `;
+    document.getElementById('llAddBtn').onclick = () => {
+      st.nodes.push(document.getElementById('llValIn').value || '"Node"');
+      st.highlightIdx = st.nodes.length - 1;
+      st.lastLog = `Allocated new 24-byte Node object on heap and linked last.next = newNode.`;
+      renderDS();
+    };
+    document.getElementById('llGetBtn').onclick = () => {
+      const idx = Math.min(2, st.nodes.length - 1);
+      if (idx < 0) return;
+      st.highlightIdx = idx;
+      st.lastLog = `get(${idx}) had to chase pointers sequentially across heap (cannot jump directly like ArrayList)!`;
+      renderDS();
+    };
+    document.getElementById('llRemBtn').onclick = () => {
+      if (st.nodes.length === 0) return;
+      const r = st.nodes.shift();
+      st.highlightIdx = -1;
+      st.lastLog = `Unlinked head ${r} in O(1) by updating first = first.next.`;
+      renderDS();
+    };
+
+    hudEl.innerHTML = `
+      <div class="hud-metrics">
+        <div class="metric">Size: <strong>${st.nodes.length}</strong></div>
+        <div class="metric">Heap Overhead: <strong style="color:var(--rose);">~24 bytes / Node</strong></div>
+      </div>
+    `;
+
+    let html = `<div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:24px 8px;">`;
+    html += `<span class="badge badge-emerald">first</span><span class="hm-arrow">→</span>`;
+    st.nodes.forEach((n, i) => {
+      const hl = i === st.highlightIdx;
+      html += `<div style="display:flex; border:1px solid ${hl ? 'var(--amber)' : 'var(--cyan)'}; border-radius:10px; overflow:hidden; background:${hl ? 'rgba(251,191,36,0.12)' : 'var(--bg-card)'}; font-family:var(--font-mono); font-size:11.5px;">
+        <div style="padding:10px 8px; border-right:1px solid var(--border-subtle); color:var(--text-muted);">prev</div>
+        <div style="padding:10px 12px; font-weight:700;">${n}</div>
+        <div style="padding:10px 8px; border-left:1px solid var(--border-subtle); color:var(--text-muted);">next</div>
+      </div>`;
+      if (i < st.nodes.length - 1) html += `<span class="hm-arrow">⇄</span>`;
+    });
+    html += `<span class="hm-arrow">←</span><span class="badge badge-amber">last</span></div>`;
+    canvasEl.innerHTML = html;
+    logEl.textContent = st.lastLog;
+
+    intEl.innerHTML = `
+      <div class="code-box">
+<span class="kw">private static class</span> <span class="tp">Node</span>&lt;<span class="tp">E</span>&gt; {
+  <span class="tp">E</span> item;         <span class="cmt">// 4 bytes (CompressedOops)</span>
+  <span class="tp">Node</span>&lt;<span class="tp">E</span>&gt; next;   <span class="cmt">// 4 bytes</span>
+  <span class="tp">Node</span>&lt;<span class="tp">E</span>&gt; prev;   <span class="cmt">// 4 bytes (+12B object header = 24B!)</span>
+}
+      </div>
+      <div class="mt-12 text-muted" style="font-size:12.5px;">
+        <strong>Real-world rule:</strong> Even Joshua Bloch (author of <code class="mono">LinkedList</code>!) rarely uses it. <code class="mono">ArrayList</code> and <code class="mono">ArrayDeque</code> beat it in nearly every benchmark due to CPU cache locality.
+      </div>
+    `;
+  }
+
+  else if (activeDS === 'concurrenthashmap') {
+    const st = DS_STATE.concurrenthashmap;
+    titleEl.textContent = 'java.util.concurrent.ConcurrentHashMap<K, V>';
+    subEl.textContent = 'Java 8+ Lock-Free CAS for empty bins + per-bin synchronized(head) locking';
+    badgeEl.textContent = 'THREAD-SAFE · NO NULLS';
+
+    ctrlEl.innerHTML = `
+      <button class="btn btn-emerald" id="chmCasBtn">⚡ Thread-1: CAS put into Empty Bin [1]</button>
+      <button class="btn btn-amber" id="chmSyncBtn">🔒 Thread-2: synchronized(head) on Bin [2]</button>
+      <button class="btn btn-primary" id="chmReadBtn">📖 Thread-3: Lock-Free volatile get()</button>
+    `;
+    document.getElementById('chmCasBtn').onclick = () => {
+      st.buckets.forEach(b => b.status = 'idle');
+      st.buckets[1].status = 'cas';
+      if (st.buckets[1].nodes.length === 0) st.buckets[1].nodes.push('k2=20');
+      st.lastLog = 'Thread-1 used hardware CAS (Compare-And-Swap) on empty bin[1] → ZERO locks acquired!';
+      renderDS();
+    };
+    document.getElementById('chmSyncBtn').onclick = () => {
+      st.buckets.forEach(b => b.status = 'idle');
+      st.buckets[2].status = 'locked';
+      if (st.buckets[2].nodes.length < 3) st.buckets[2].nodes.push('k14=140');
+      st.lastLog = 'Thread-2 locked ONLY bin[2] head node via synchronized(f). All other bins [0,1,3,4,5] remain completely unblocked!';
+      renderDS();
+    };
+    document.getElementById('chmReadBtn').onclick = () => {
+      st.buckets.forEach(b => b.status = 'read');
+      st.lastLog = 'Thread-3 executed get() with ZERO locks because Node.val and Node.next are declared volatile!';
+      renderDS();
+    };
+
+    hudEl.innerHTML = `
+      <div class="hud-metrics">
+        <div class="metric">Empty Bin Insert: <strong style="color:var(--emerald);">CAS (Lock-Free)</strong></div>
+        <div class="metric">Collision Insert: <strong style="color:var(--amber);">synchronized(binHead)</strong></div>
+        <div class="metric">get(): <strong style="color:var(--cyan);">100% Lock-Free (volatile)</strong></div>
+      </div>
+    `;
+
+    let html = '<div class="bucket-grid">';
+    st.buckets.forEach(b => {
+      const badge = b.status === 'cas' ? '<span class="badge badge-emerald">CAS WRITE</span>'
+        : b.status === 'locked' ? '<span class="badge badge-amber">🔒 SYNC(HEAD)</span>'
+        : b.status === 'read' ? '<span class="badge">VOLATILE READ</span>' : '';
+      html += `<div class="bucket-row">
+        <div class="bucket-idx">[${b.idx}]</div>
+        <div class="bucket-chain">
+          ${b.nodes.length ? b.nodes.map(n => `<div class="hm-node">${n}</div>`).join('<span class="hm-arrow">→</span>') : '<span style="color:var(--text-muted); font-family:var(--font-mono); font-size:11px;">empty</span>'}
+          ${badge}
+        </div>
+      </div>`;
+    });
+    html += '</div>';
+    canvasEl.innerHTML = html;
+    logEl.textContent = st.lastLog;
+
+    intEl.innerHTML = `
+      <div class="code-box">
+<span class="cmt">// Inside ConcurrentHashMap.putVal():</span>
+<span class="kw">if</span> ((f = tabAt(tab, i)) == <span class="kw">null</span>) {
+  <span class="kw">if</span> (casTabAt(tab, i, <span class="kw">null</span>, <span class="kw">new</span> <span class="tp">Node</span>&lt;&gt;(hash, key, val))) <span class="kw">break</span>; <span class="cmt">// Lock-free!</span>
+} <span class="kw">else</span> {
+  <span class="kw">synchronized</span> (f) { ... } <span class="cmt">// Only locks THIS bucket!</span>
+}
+      </div>
+      <div class="mt-12 text-muted" style="font-size:12.5px;">
+        <strong>Why null keys/values are banned:</strong> In concurrent code, <code class="mono">map.get(k) == null</code> would be ambiguous between "key missing" and "value is null" since <code class="mono">containsKey</code> + <code class="mono">get</code> isn't atomic.
+      </div>
+    `;
+  }
+}
+
+document.querySelectorAll('#dsSelector .pill-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('#dsSelector .pill-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    activeDS = tab.dataset.ds;
+    renderDS();
+  });
+});
+renderDS();
+
+/* ============================================================================
+ * MODULE 3: TOP LIBRARIES X-RAY
+ * ============================================================================ */
+document.querySelectorAll('#libSelector .pill-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('#libSelector .pill-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    document.querySelectorAll('.lib-panel').forEach(p => p.style.display = 'none');
+    document.getElementById('lib-' + tab.dataset.lib).style.display = 'block';
+  });
+});
+
+/* Guava BiMap / Multimap / Table */
+let activeGuavaSub = 'bimap';
+const guavaState = {
+  bimap: [ { k: 'US', v: 'USD' }, { k: 'UK', v: 'GBP' }, { k: 'JP', v: 'JPY' } ],
+  bimapLog: 'BiMap enforces 1-to-1 uniqueness on BOTH keys and values!',
+  multimap: { 'Backend': ['Java', 'Go'], 'Frontend': ['TypeScript'] },
+  table: {
+    '2025': { 'Q1': '$1.2M', 'Q2': '$1.5M' },
+    '2026': { 'Q1': '$1.9M', 'Q2': '$2.4M' }
+  }
+};
+
+function renderGuavaSub() {
+  const area = document.getElementById('guavaInteractiveArea');
+  if (activeGuavaSub === 'bimap') {
+    area.innerHTML = `
+      <div class="flex-row mb-12">
+        <input type="text" id="bmKey" aria-label="BiMap key" value="EU" style="width:70px" placeholder="Key" />
+        <input type="text" id="bmVal" aria-label="BiMap value" value="GBP" style="width:70px" placeholder="Val" />
+        <button class="btn btn-primary" id="bmPutBtn">put()</button>
+        <button class="btn btn-amber" id="bmForceBtn">forcePut()</button>
+      </div>
+      <div class="grid-2" style="gap:10px;">
+        <div class="code-box"><div style="color:var(--cyan); margin-bottom:6px;">Forward: biMap</div>${guavaState.bimap.map(e => `"${e.k}" → "${e.v}"`).join('<br>')}</div>
+        <div class="code-box"><div style="color:var(--violet); margin-bottom:6px;">biMap.inverse()</div>${guavaState.bimap.map(e => `"${e.v}" → "${e.k}"`).join('<br>')}</div>
+      </div>
+      <div class="log-strip mt-12" id="bmLogEl">${guavaState.bimapLog}</div>
+    `;
+    document.getElementById('bmPutBtn').onclick = () => {
+      const k = document.getElementById('bmKey').value.trim();
+      const v = document.getElementById('bmVal').value.trim();
+      const dupVal = guavaState.bimap.find(e => e.v === v && e.k !== k);
+      if (dupVal) {
+        guavaState.bimapLog = `✖ IllegalArgumentException: value already present: "${v}" (mapped to "${dupVal.k}")! Use forcePut() to evict.`;
+      } else {
+        const ex = guavaState.bimap.find(e => e.k === k);
+        if (ex) ex.v = v; else guavaState.bimap.push({ k, v });
+        guavaState.bimapLog = `✔ put("${k}", "${v}") succeeded.`;
+      }
+      renderGuavaSub();
+    };
+    document.getElementById('bmForceBtn').onclick = () => {
+      const k = document.getElementById('bmKey').value.trim();
+      const v = document.getElementById('bmVal').value.trim();
+      guavaState.bimap = guavaState.bimap.filter(e => e.k !== k && e.v !== v);
+      guavaState.bimap.push({ k, v });
+      guavaState.bimapLog = `⚡ forcePut("${k}", "${v}") evicted conflicting value mapping and inserted!`;
+      renderGuavaSub();
+    };
+  }
+  else if (activeGuavaSub === 'multimap') {
+    area.innerHTML = `
+      <div class="flex-row mb-12">
+        <input type="text" id="mmKey" aria-label="Multimap key" value="Backend" style="width:100px" />
+        <input type="text" id="mmVal" aria-label="Multimap value" value="Rust" style="width:90px" />
+        <button class="btn btn-primary" id="mmPutBtn">+ multimap.put(k, v)</button>
+      </div>
+      <div class="code-box">
+        ${Object.entries(guavaState.multimap).map(([k, arr]) => `<span class="tp">"${k}"</span> → [${arr.map(x => `<span class="str">"${x}"</span>`).join(', ')}]`).join('<br>')}
+      </div>
+      <div class="log-strip mt-12">Replaces clunky Map&lt;K, List&lt;V&gt;&gt; + computeIfAbsent boilerplate!</div>
+    `;
+    document.getElementById('mmPutBtn').onclick = () => {
+      const k = document.getElementById('mmKey').value.trim();
+      const v = document.getElementById('mmVal').value.trim();
+      if (!guavaState.multimap[k]) guavaState.multimap[k] = [];
+      guavaState.multimap[k].push(v);
+      renderGuavaSub();
+    };
+  }
+  else {
+    area.innerHTML = `
+      <div class="code-box mb-12">
+<span class="tp">Table</span>&lt;<span class="tp">Integer</span>, <span class="tp">String</span>, <span class="tp">String</span>&gt; revenue = <span class="tp">HashBasedTable</span>.create();
+revenue.put(<span class="num">2026</span>, <span class="str">"Q2"</span>, <span class="str">"$2.4M"</span>);
+revenue.row(<span class="num">2026</span>);    <span class="cmt">// Map&lt;String, String&gt;</span>
+revenue.column(<span class="str">"Q1"</span>); <span class="cmt">// Map&lt;Integer, String&gt;</span>
+      </div>
+      <div class="matrix-table-wrap">
+        <table class="matrix-table">
+          <thead><tr><th>Row \\ Col</th><th>Q1</th><th>Q2</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">2025</td><td class="o-good">$1.2M</td><td class="o-good">$1.5M</td></tr>
+            <tr><td class="mono">2026</td><td class="o-good">$1.9M</td><td class="o-good">$2.4M</td></tr>
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+}
+
+document.querySelectorAll('#guavaSubTabs .pill-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('#guavaSubTabs .pill-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    activeGuavaSub = tab.dataset.gsub;
+    renderGuavaSub();
+  });
+});
+renderGuavaSub();
+
+/* Guava RangeSet */
+let rangeIntervals = [[5, 22], [45, 70]];
+function normalizeRanges() {
+  rangeIntervals.sort((a, b) => a[0] - b[0]);
+  const merged = [];
+  for (const [s, e] of rangeIntervals) {
+    if (s >= e) continue;
+    if (!merged.length || merged[merged.length - 1][1] < s) {
+      merged.push([s, e]);
+    } else {
+      merged[merged.length - 1][1] = Math.max(merged[merged.length - 1][1], e);
+    }
+  }
+  rangeIntervals = merged;
+}
+function renderRangeSet() {
+  normalizeRanges();
+  const line = document.getElementById('rangeLineVisual');
+  line.replaceChildren();
+  rangeIntervals.forEach(([s, e]) => {
+    const div = document.createElement('div');
+    div.className = 'range-seg';
+    div.style.left = s + '%';
+    div.style.width = (e - s) + '%';
+    div.textContent = `[${s}..${e})`;
+    line.appendChild(div);
+  });
+  document.getElementById('rangeSetText').innerHTML =
+    `<span class="cmt">// Coalesced TreeRangeSet state:</span>\n{ ${rangeIntervals.map(([s,e]) => `<span class="tp">[${s}..${e})</span>`).join(', ') || 'EMPTY'} }`;
+}
+document.getElementById('rangeAddBtn').onclick = () => {
+  const s = Math.max(0, Math.min(99, parseInt(document.getElementById('rangeStart').value, 10) || 0));
+  const e = Math.max(s + 1, Math.min(100, parseInt(document.getElementById('rangeEnd').value, 10) || 10));
+  rangeIntervals.push([s, e]);
+  renderRangeSet();
+};
+document.getElementById('rangeRemoveBtn').onclick = () => {
+  const rs = parseInt(document.getElementById('rangeStart').value, 10) || 0;
+  const re = parseInt(document.getElementById('rangeEnd').value, 10) || 0;
+  const next = [];
+  for (const [s, e] of rangeIntervals) {
+    if (re <= s || rs >= e) { next.push([s, e]); }
+    else {
+      if (s < rs) next.push([s, rs]);
+      if (re < e) next.push([re, e]);
+    }
+  }
+  rangeIntervals = next;
+  renderRangeSet();
+};
+document.getElementById('rangeResetBtn').onclick = () => {
+  rangeIntervals = [[5, 22], [45, 70]];
+  renderRangeSet();
+};
+renderRangeSet();
+
+/* Eclipse Collections Memory Calculator */
+const ecSlider = document.getElementById('ecCountSlider');
+function renderEclipseMem() {
+  const n = parseInt(ecSlider.value, 10);
+  document.getElementById('ecCountLabel').textContent = n.toLocaleString();
+  // JDK ArrayList<Integer>: ~20 bytes per element (16B Integer + 4B ref)
+  // Eclipse IntArrayList: 4 bytes per element (raw int[])
+  const jdkMB = (n * 20) / (1024 * 1024);
+  const ecMB = (n * 4) / (1024 * 1024);
+  const hashMapMB = (n * 64) / (1024 * 1024); // ~32B Node + 16B K + 16B V
+  const ecMapMB = (n * 12) / (1024 * 1024);   // open addressing primitive table
+
+  document.getElementById('ecMemVisual').innerHTML = `
+    <div style="margin-bottom:14px;">
+      <div class="mono" style="font-size:12px; display:flex; justify-content:space-between;">
+        <span>JDK ArrayList&lt;Integer&gt;</span><strong style="color:var(--rose);">${jdkMB.toFixed(1)} MB (+${n.toLocaleString()} GC objects)</strong>
+      </div>
+      <div class="mem-bar-track"><div class="mem-bar-fill" style="width:100%; background:var(--rose);">20 B / elem</div></div>
+
+      <div class="mono" style="font-size:12px; display:flex; justify-content:space-between;">
+        <span>Eclipse IntArrayList</span><strong style="color:var(--emerald);">${ecMB.toFixed(1)} MB (1 array object!)</strong>
+      </div>
+      <div class="mem-bar-track"><div class="mem-bar-fill" style="width:20%; background:var(--emerald);">4 B</div></div>
+    </div>
+
+    <div>
+      <div class="mono" style="font-size:12px; display:flex; justify-content:space-between;">
+        <span>JDK HashMap&lt;Integer, Integer&gt;</span><strong style="color:var(--rose);">${hashMapMB.toFixed(1)} MB</strong>
+      </div>
+      <div class="mem-bar-track"><div class="mem-bar-fill" style="width:100%; background:var(--amber);">~64 B / entry</div></div>
+
+      <div class="mono" style="font-size:12px; display:flex; justify-content:space-between;">
+        <span>Eclipse IntIntHashMap</span><strong style="color:var(--cyan);">${ecMapMB.toFixed(1)} MB (5.3x smaller!)</strong>
+      </div>
+      <div class="mem-bar-track"><div class="mem-bar-fill" style="width:19%; background:var(--cyan);">~12 B</div></div>
+    </div>
+  `;
+}
+ecSlider.addEventListener('input', renderEclipseMem);
+renderEclipseMem();
+
+/* Vavr Persistent Structural Sharing Visualizer */
+let vavrNodes = [
+  { id: 1, val: '"B"', next: 2 },
+  { id: 2, val: '"C"', next: 3 },
+  { id: 3, val: '"D"', next: null },
+];
+let vavrHeads = [
+  { name: 'v1', headId: 1, color: '#38bdf8' }
+];
+let vavrNextId = 4;
+
+function renderVavr() {
+  const sel = document.getElementById('vavrParentSelect');
+  sel.innerHTML = vavrHeads.map(h => `<option value="${h.name}">${h.name}</option>`).join('');
+
+  // Assign coordinates by reverse topological distance from Nil
+  const svg = document.getElementById('vavrSvg');
+  // Compute depth from end for each node
+  const depthMap = {};
+  function getDepth(id) {
+    if (!id) return 0;
+    if (depthMap[id]) return depthMap[id];
+    const n = vavrNodes.find(x => x.id === id);
+    depthMap[id] = 1 + getDepth(n ? n.next : null);
+    return depthMap[id];
+  }
+  vavrNodes.forEach(n => getDepth(n.id));
+  const maxDepth = Math.max(1, ...Object.values(depthMap));
+
+  // Group nodes by depth column
+  const cols = Object.groupBy(vavrNodes, n => depthMap[n.id]);
+
+  const pos = {};
+  Object.entries(cols).forEach(([d, list]) => {
+    const x = 670 - (parseInt(d, 10) - 1) * 115;
+    list.forEach((n, idx) => {
+      const y = 75 + idx * 75;
+      pos[n.id] = { x: Math.max(70, x), y };
+    });
+  });
+
+  let out = `<defs><marker id="vArr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#94a3b8" /></marker></defs>`;
+
+  // Nil node
+  out += `<rect x="695" y="55" width="46" height="36" rx="8" fill="#121826" stroke="#64748b" stroke-dasharray="3 2" />`;
+  out += `<text x="718" y="77" text-anchor="middle" fill="#64748b" font-family="JetBrains Mono" font-size="11">Nil</text>`;
+
+  // Edges
+  vavrNodes.forEach(n => {
+    const p1 = pos[n.id];
+    const p2 = n.next ? pos[n.next] : { x: 695, y: 73 };
+    out += `<line x1="${p1.x + 32}" y1="${p1.y}" x2="${p2.x - (n.next ? 34 : 4)}" y2="${p2.y}" stroke="#64748b" stroke-width="2" marker-end="url(#vArr)" />`;
+  });
+
+  // Nodes
+  vavrNodes.forEach(n => {
+    const p = pos[n.id];
+    out += `<rect x="${p.x - 30}" y="${p.y - 20}" width="60" height="40" rx="10" fill="#182032" stroke="#a78bfa" stroke-width="2" />`;
+    out += `<text x="${p.x}" y="${p.y + 5}" text-anchor="middle" fill="#f1f5f9" font-family="JetBrains Mono" font-size="12" font-weight="700">${n.val}</text>`;
+  });
+
+  // Head pointers
+  vavrHeads.forEach((h, i) => {
+    if (!h.headId) return;
+    const p = pos[h.headId];
+    const hy = p.y - 44;
+    out += `<rect x="${p.x - 24}" y="${hy - 12}" width="48" height="22" rx="6" fill="${h.color}" />`;
+    out += `<text x="${p.x}" y="${hy + 3}" text-anchor="middle" fill="#07090e" font-family="JetBrains Mono" font-size="11" font-weight="800">${h.name}</text>`;
+    out += `<line x1="${p.x}" y1="${hy + 10}" x2="${p.x}" y2="${p.y - 22}" stroke="${h.color}" stroke-width="2" />`;
+  });
+
+  svg.innerHTML = out;
+}
+
+document.getElementById('vavrPrependBtn').onclick = () => {
+  if (vavrHeads.length >= 6) {
+    document.getElementById('vavrLog').textContent = 'Max 6 versions shown for clarity. Click Reset DAG to start fresh!';
+    return;
+  }
+  const parentName = document.getElementById('vavrParentSelect').value;
+  const parent = vavrHeads.find(h => h.name === parentName);
+  const val = `"${document.getElementById('vavrValInput').value || 'X'}"`;
+  const newNode = { id: vavrNextId++, val, next: parent.headId };
+  vavrNodes.push(newNode);
+  const colors = ['#34d399', '#fbbf24', '#fb7185', '#a78bfa', '#fb923c'];
+  const newName = 'v' + (vavrHeads.length + 1);
+  vavrHeads.push({ name: newName, headId: newNode.id, color: colors[(vavrHeads.length - 1) % colors.length] });
+  document.getElementById('vavrLog').textContent = `✔ ${newName} = ${parentName}.prepend(${val}) allocated ONLY 1 new Cons cell and shared all tail nodes!`;
+  renderVavr();
+};
+
+document.getElementById('vavrTailBtn').onclick = () => {
+  if (vavrHeads.length >= 6) return;
+  const parentName = document.getElementById('vavrParentSelect').value;
+  const parent = vavrHeads.find(h => h.name === parentName);
+  const headNode = vavrNodes.find(n => n.id === parent.headId);
+  if (!headNode || !headNode.next) {
+    document.getElementById('vavrLog').textContent = 'tail() is Nil!';
+    return;
+  }
+  const newName = 'v' + (vavrHeads.length + 1);
+  vavrHeads.push({ name: newName, headId: headNode.next, color: '#34d399' });
+  document.getElementById('vavrLog').textContent = `✔ ${newName} = ${parentName}.tail() allocated ZERO nodes — just shifted pointer in O(1)!`;
+  renderVavr();
+};
+
+document.getElementById('vavrResetBtn').onclick = () => {
+  vavrNodes = [{ id: 1, val: '"B"', next: 2 }, { id: 2, val: '"C"', next: 3 }, { id: 3, val: '"D"', next: null }];
+  vavrHeads = [{ name: 'v1', headId: 1, color: '#38bdf8' }];
+  vavrNextId = 4;
+  renderVavr();
+};
+renderVavr();
+
+/* ============================================================================
+ * MODULE 4: ADVISOR & ECOSYSTEM MATRIX
+ * ============================================================================ */
+function updateAdvisor() {
+  const shape = document.getElementById('advShape').value;
+  const data = document.getElementById('advData').value;
+  const conc = document.getElementById('advConc').value;
+
+  let rec = '', why = '';
+  if (data === 'enum' && (shape === 'map' || shape === 'set')) {
+    rec = shape === 'map' ? 'java.util.EnumMap<K, V>' : 'java.util.EnumSet<E>';
+    why = 'Backed by direct ordinal array / bit-vector (long). Zero hashing, ~4 bytes/entry, fastest possible!';
+  } else if (data === 'primitive') {
+    if (conc === 'immutable') {
+      rec = 'Eclipse Collections: IntLists.immutable / FastUtil';
+      why = 'Zero Integer boxing overhead; cuts heap usage by 5x and eliminates GC pauses.';
+    } else {
+      rec = shape === 'map' ? 'Eclipse IntIntHashMap / FastUtil Int2IntOpenHashMap' : 'Eclipse IntArrayList / FastUtil IntArrayList';
+      why = 'Stores raw primitives in flat arrays instead of 16-byte boxed Integer objects.';
+    }
+  } else if (shape === 'multi') {
+    rec = conc === 'immutable' ? 'Guava ImmutableListMultimap / ImmutableBiMap' : 'Guava HashMultimap / HashBiMap';
+    why = 'Guava provides battle-tested 1-to-Many (Multimap) and 1-to-1 invertible (BiMap) abstractions missing from JDK.';
+  } else if (conc === 'concurrent') {
+    rec = shape === 'map' ? 'ConcurrentHashMap<K, V> (or Caffeine Cache for bounded TTL)'
+      : shape === 'set' ? 'ConcurrentHashMap.newKeySet()'
+      : 'ConcurrentLinkedQueue / CopyOnWriteArrayList (only if 99% reads!)';
+    why = 'Lock-free reads and fine-grained bin locking without locking the entire collection.';
+  } else if (conc === 'immutable') {
+    rec = shape === 'map' ? 'JDK Map.copyOf() / Vavr HashMap (if frequent structural updates)'
+      : 'JDK List.of() / Guava ImmutableList / Vavr List (if prepending)';
+    why = 'JDK List.of() uses ultra-compact List12/ListN; Vavr excels when creating many derived versions via structural sharing.';
+  } else {
+    rec = shape === 'map' ? 'HashMap<K, V> (or LinkedHashMap for insertion order)'
+      : shape === 'set' ? 'HashSet<E> (or TreeSet for sorted)'
+      : 'ArrayList<E> (or ArrayDeque<E> for FIFO/LIFO queues)';
+    why = 'Default general-purpose JDK workhorses with optimal CPU cache locality and amortized O(1) cost.';
+  }
+
+  document.getElementById('advisorResult').innerHTML = `
+    <div style="font-size:14px; color:var(--emerald); font-weight:700;">★ RECOMMENDED: ${rec}</div>
+    <div style="margin-top:4px; color:var(--text-primary);">${why}</div>
+  `;
+}
+['advShape', 'advData', 'advConc'].forEach(id => document.getElementById(id).addEventListener('change', updateAdvisor));
+updateAdvisor();
+
+const MATRIX_DATA = [
+  { lib: 'JDK', cls: 'ArrayList<E>', get: 'O(1)', put: 'O(1)*', mem: '~4B / slot', nulls: 'Yes', ts: 'No', use: 'Default random-access list' },
+  { lib: 'JDK', cls: 'ArrayDeque<E>', get: 'O(1) ends', put: 'O(1)*', mem: '~4B / slot', nulls: 'No', ts: 'No', use: 'Stack & Queue (beats LinkedList)' },
+  { lib: 'JDK', cls: 'HashMap<K,V>', get: 'O(1)*', put: 'O(1)*', mem: '~32B / Node', nulls: '1K, ∞V', ts: 'No', use: 'General-purpose K/V lookup' },
+  { lib: 'JDK', cls: 'TreeMap<K,V>', get: 'O(log N)', put: 'O(log N)', mem: '~40B / Entry', nulls: 'No K', ts: 'No', use: 'Sorted keys & range queries' },
+  { lib: 'JDK', cls: 'EnumMap<K,V>', get: 'O(1)', put: 'O(1)', mem: '~4B / enum', nulls: 'No K', ts: 'No', use: 'Enum keys (direct ordinal array)' },
+  { lib: 'JDK', cls: 'ConcurrentHashMap', get: 'O(1)*', put: 'O(1)*', mem: '~32B / Node', nulls: 'No', ts: 'Yes (CAS)', use: 'High-concurrency shared map' },
+  { lib: 'JDK 9+', cls: 'List.of() / Map.of()', get: 'O(1)', put: 'Immutable', mem: 'Minimal', nulls: 'No', ts: 'Immutable', use: 'Compact constant collections' },
+  { lib: 'Guava', cls: 'HashBiMap<K,V>', get: 'O(1)*', put: 'O(1)*', mem: '~64B / entry', nulls: 'Yes', ts: 'No', use: 'Bidirectional 1-to-1 inverse()' },
+  { lib: 'Guava', cls: 'ArrayListMultimap', get: 'O(1)*', put: 'O(1)*', mem: 'Map + List', nulls: 'Yes', ts: 'No', use: 'Clean 1-to-Many K → List<V>' },
+  { lib: 'Guava', cls: 'TreeRangeSet<C>', get: 'O(log N)', put: 'O(log N)', mem: 'NavigableMap', nulls: 'No', ts: 'No', use: 'Auto-coalescing numeric intervals' },
+  { lib: 'Eclipse', cls: 'IntArrayList', get: 'O(1)', put: 'O(1)*', mem: '4B (Raw int)', nulls: 'N/A', ts: 'No', use: 'Zero-boxing primitive lists' },
+  { lib: 'Eclipse', cls: 'IntIntHashMap', get: 'O(1)*', put: 'O(1)*', mem: '~12B / entry', nulls: 'N/A', ts: 'No', use: 'Open-addressed primitive map' },
+  { lib: 'FastUtil', cls: 'Long2ObjectOpenHashMap', get: 'O(1)*', put: 'O(1)*', mem: '~12B / entry', nulls: 'V only', ts: 'No', use: 'Ultra-low-latency HFT / Big Data' },
+  { lib: 'Vavr', cls: 'io.vavr.collection.List', get: 'O(N)', put: 'O(1) prepend', mem: '24B shared', nulls: 'Yes', ts: 'Persistent', use: 'Functional structural sharing' },
+  { lib: 'Vavr', cls: 'io.vavr.collection.HashMap', get: 'O(log₃₂ N)', put: 'O(log₃₂ N)', mem: 'HAMT trie', nulls: 'Yes', ts: 'Persistent', use: 'Immutable functional maps' },
+  { lib: 'Caffeine', cls: 'Cache<K, V>', get: 'O(1)', put: 'O(1)', mem: 'W-TinyLFU', nulls: 'No', ts: 'Yes', use: 'Bounded in-memory caching + TTL' },
+];
+
+function renderMatrix(filter = '') {
+  const q = filter.toLowerCase().trim();
+  const tbody = document.getElementById('matrixBody');
+  tbody.innerHTML = MATRIX_DATA
+    .filter(r => !q || Object.values(r).some(v => v.toLowerCase().includes(q)))
+    .map(r => `
+      <tr>
+        <td><span class="badge ${r.lib === 'Guava' ? 'badge-emerald' : r.lib === 'Eclipse' ? 'badge-amber' : r.lib === 'Vavr' ? 'badge-violet' : ''}">${r.lib}</span></td>
+        <td class="mono" style="font-weight:700; color:var(--text-primary);">${r.cls}</td>
+        <td class="${r.get.includes('1') ? 'o-good' : r.get.includes('log') ? 'o-mid' : 'o-bad'}">${r.get}</td>
+        <td class="${r.put.includes('1') || r.put === 'Immutable' ? 'o-good' : 'o-mid'}">${r.put}</td>
+        <td class="mono" style="font-size:12px;">${r.mem}</td>
+        <td class="mono" style="font-size:12px; color:${r.nulls.includes('No') ? 'var(--rose)' : 'var(--emerald)'};">${r.nulls}</td>
+        <td class="mono" style="font-size:12px;">${r.ts}</td>
+        <td style="color:var(--text-secondary);">${r.use}</td>
+      </tr>
+    `).join('');
+}
+
+document.getElementById('matrixFilter').addEventListener('input', (e) => renderMatrix(e.target.value));
+renderMatrix();
+</script>
+<script>
+  (() => {
+    const meta = document.querySelector('meta[name="color-scheme"]');
+    const btn = document.getElementById("themeToggle");
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const apply = (val) => { meta.content = (val === "light" || val === "dark") ? val : "light dark"; };
+    if (btn) {
+      btn.addEventListener("click", () => {
+        const sys = mq.matches ? "dark" : "light";
+        const current = (meta.content === "light" || meta.content === "dark") ? meta.content : sys;
+        const target = current === "dark" ? "light" : "dark";
+        if (target === sys) {
+          try { localStorage.removeItem("color-scheme"); } catch {}
+          apply(null);
+        } else {
+          try { localStorage.setItem("color-scheme", target); } catch {}
+          apply(target);
+        }
+      });
+    }
+    window.addEventListener("storage", (e) => {
+      if (e.key === "color-scheme") apply(e.newValue);
+    });
+    if (location.protocol === "file:") {
+      document.addEventListener("click", (e) => {
+        const a = e.target.closest('a[href$=".html"]');
+        if (!a) return;
+        if (meta.content === "light" || meta.content === "dark") {
+          const url = new URL(a.href, location.href);
+          url.searchParams.set("theme", meta.content);
+          a.href = url.toString();
+        }
+      });
+    }
+  })();
+</script>
+</body>
+</html>

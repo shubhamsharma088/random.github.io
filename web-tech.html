@@ -1,0 +1,1341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    try {
+      const stored = localStorage.getItem("color-scheme");
+      const qp = location.protocol === "file:" ? new URLSearchParams(location.search).get("theme") : null;
+      const val = (stored === "light" || stored === "dark") ? stored : (qp === "light" || qp === "dark" ? qp : "light dark");
+      document.querySelector('meta[name="color-scheme"]').content = val;
+    } catch {}
+  </script>
+  <title>Browser & Web APIs — Visual Baseline Model (2025–2026)</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#f8fafc, #090b10);
+      --surface: light-dark(#ffffff, #11141d);
+      --surface-2: light-dark(#f1f5f9, #181c28);
+      --surface-hover: light-dark(#e2e8f0, #202536);
+      --surface-selected: light-dark(#e0e7ff, #232a40);
+      --layer-bg: light-dark(rgba(255, 255, 255, 0.94), rgba(17, 20, 29, 0.92));
+      --dot-grid: light-dark(#cbd5e1, #1b2030);
+      --border: light-dark(#cbd5e1, #252b3b);
+      --border-hover: light-dark(#64748b, #3a4259);
+      --text: light-dark(#0f172a, #eef1f8);
+      --text-soft: light-dark(#334155, #cbd5e1);
+      --muted: light-dark(#475569, #94a0b8);
+      --chip-bg: light-dark(rgba(15, 23, 42, 0.06), rgba(255, 255, 255, 0.05));
+      --b2026: #06b6d4;
+      --b2026-text: light-dark(#0e7490, #67e8f9);
+      --b2025: #818cf8;
+      --b2025-text: light-dark(#4338ca, #c7d2fe);
+      --bwide: #22c55e;
+      --bwide-text: light-dark(#15803d, #86efac);
+      --warn: #f59e0b;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
+    :root:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
+
+    html { box-sizing: border-box; }
+    body, header, nav, main, aside, section, div, span, h1, h2, p, pre, a, button, input, select, textarea, label, dialog {
+      box-sizing: inherit;
+    }
+    html, body {
+      margin: 0; height: 100dvh; display: flex; flex-direction: column;
+      background: var(--bg); color: var(--text);
+      font-family: var(--sans); font-size: 13px;
+      overflow: hidden;
+    }
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      width: 1px !important;
+      height: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+    :where(a, button, input, select, textarea):focus-visible {
+      outline: 2px solid var(--b2026);
+      outline-offset: 2px;
+    }
+
+    /* Header */
+    .topbar {
+      min-height: 54px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px;
+      padding: 8px 14px;
+      user-select: none;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 8px;
+      font-weight: 700; font-size: 14px; letter-spacing: -0.02em;
+      padding-right: 12px; border-right: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .brand-title {
+      margin: 0; font-size: inherit; font-weight: inherit; letter-spacing: inherit;
+    }
+    .brand-icon {
+      width: 24px; height: 24px; border-radius: 7px;
+      background: linear-gradient(135deg, var(--b2026), var(--b2025));
+      display: grid; place-items: center; font-weight: 900; font-size: 12px; color: #05080f;
+    }
+    .home-link {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 5px 10px; border-radius: 7px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--muted); text-decoration: none;
+      font-size: 12px; font-weight: 600; white-space: nowrap; flex-shrink: 0;
+      min-block-size: 28px;
+      transition: color 0.12s, border-color 0.12s, background 0.12s;
+    }
+    .home-link:hover { color: var(--text); border-color: var(--b2026); background: var(--surface-hover); }
+    .home-link:focus-visible { outline: 2px solid var(--b2026); outline-offset: 2px; color: var(--text); }
+
+    .theme-toggle {
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      min-inline-size: 32px; min-block-size: 28px; padding: 5px 10px;
+      border-radius: 7px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text);
+      cursor: pointer; font-family: inherit; font-size: 12px; font-weight: 600; white-space: nowrap; flex-shrink: 0;
+      transition: border-color 0.12s, background 0.12s;
+    }
+    .theme-toggle:hover { border-color: var(--b2026); background: var(--surface-hover); }
+    .theme-opt-light { display: none; }
+    .theme-opt-dark { display: inline-flex; align-items: center; gap: 5px; }
+    @media (prefers-color-scheme: dark) {
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-opt-dark { display: none; }
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-opt-light { display: inline-flex; align-items: center; gap: 5px; }
+    }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-opt-dark { display: none; }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-opt-light { display: inline-flex; align-items: center; gap: 5px; }
+
+    .tabs {
+      display: flex; background: var(--bg); padding: 3px; border-radius: 8px;
+      border: 1px solid var(--border); gap: 3px;
+    }
+    .tab-btn {
+      background: transparent; border: none; color: var(--muted);
+      padding: 5px 10px; border-radius: 6px; cursor: pointer;
+      font-family: inherit; font-size: 12px; font-weight: 600;
+    }
+    .tab-btn.active { background: var(--surface-2); color: var(--text); }
+
+    .search-box {
+      flex: 1; min-width: 110px; max-width: 260px;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 8px; padding: 5px 10px; color: var(--text);
+      font-size: 12px;
+    }
+    .search-box:focus { border-color: var(--b2026); }
+
+    select.filter-sel {
+      background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 7px;
+      padding: 5px 8px; font-size: 12px; font-family: inherit;
+    }
+
+    .probe-pill {
+      margin-left: auto;
+      font-family: var(--mono); font-size: 11px;
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      color: var(--bwide-text);
+      padding: 4px 10px; border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* Main Split */
+    .layout {
+      flex: 1; min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 410px;
+    }
+    @media (max-width: 1050px) {
+      .layout { grid-template-columns: 1fr 340px; }
+    }
+
+    .canvas-pane {
+      overflow-y: auto;
+      padding: 18px 22px 40px;
+      background-image: radial-gradient(var(--dot-grid) 1px, transparent 1px);
+      background-size: 22px 22px;
+    }
+
+    /* Legend */
+    .legend {
+      display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
+      margin-bottom: 16px; font-size: 12px; color: var(--muted);
+    }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+    .dot-2026 { background: var(--b2026); box-shadow: 0 0 8px var(--b2026); }
+    .dot-2025 { background: var(--b2025); box-shadow: 0 0 8px var(--b2025); }
+    .dot-wide { background: var(--bwide); }
+
+    /* Architecture Layers */
+    .stack { display: flex; flex-direction: column; gap: 10px; }
+    .layer {
+      background: var(--layer-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      position: relative;
+    }
+    .layer-head {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 10px;
+    }
+    .layer-title {
+      font-weight: 700; font-size: 12px; text-transform: uppercase;
+      letter-spacing: 0.07em; color: var(--text-soft);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .layer-sub { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+
+    .flow-arrow {
+      text-align: center; color: var(--muted); font-size: 11px; font-family: var(--mono);
+      margin: -4px 0; user-select: none;
+    }
+
+    .nodes-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 8px;
+    }
+
+    .api-node {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--bwide);
+      border-radius: 8px;
+      padding: 8px 10px;
+      cursor: pointer;
+      transition: border-color 0.12s, background 0.12s;
+      display: flex; flex-direction: column; gap: 4px;
+      text-align: left;
+    }
+    .api-node:hover { background: var(--surface-hover); border-color: var(--border-hover); }
+    @media (prefers-reduced-motion: no-preference) {
+      .api-node { transition: transform 0.12s, border-color 0.12s, background 0.12s; }
+      .api-node:hover { transform: translateY(-1px); }
+    }
+    .api-node.selected {
+      background: var(--surface-selected);
+      outline: 2px solid rgba(99, 102, 241, 0.7);
+    }
+    .api-node.tier-2026 { border-left-color: var(--b2026); }
+    .api-node.tier-2025 { border-left-color: var(--b2025); }
+    .api-node.tier-widely { border-left-color: var(--bwide); }
+    .api-node.dimmed { opacity: 0.22; }
+
+    .node-top {
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    }
+    .node-name {
+      font-weight: 600; font-size: 12px; color: var(--text);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .node-status { font-size: 11px; flex-shrink: 0; }
+    .node-role {
+      font-size: 11px; color: var(--muted);
+      line-height: 1.3;
+    }
+    .node-tags {
+      display: flex; gap: 4px; flex-wrap: wrap; margin-top: 2px;
+    }
+    .mini-tag {
+      font-family: var(--mono); font-size: 10px;
+      padding: 1px 5px; border-radius: 4px;
+      background: var(--chip-bg); color: var(--muted);
+    }
+
+    /* Loop Simulator View */
+    .loop-controls {
+      display: flex; align-items: center; gap: 8px; margin-bottom: 16px;
+      background: var(--surface); border: 1px solid var(--border);
+      padding: 10px 12px; border-radius: 10px;
+    }
+    .btn {
+      background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 7px;
+      padding: 6px 11px; font-size: 12px; font-family: inherit;
+      cursor: pointer; font-weight: 600;
+    }
+    .btn:hover { background: var(--surface-hover); }
+    .btn.primary { background: #4f46e5; border-color: #6366f1; color: #ffffff; }
+    .btn.primary:hover { background: #6366f1; }
+
+    .pipeline-track {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .stage-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+    }
+    .stage-card.active {
+      border-color: var(--b2026);
+      box-shadow: 0 0 0 2px rgba(6, 182, 212, 0.22), 0 12px 28px rgba(0,0,0,0.2);
+      background: var(--surface-selected);
+    }
+    .stage-num {
+      font-family: var(--mono); font-size: 10px; color: var(--b2026-text);
+      text-transform: uppercase; letter-spacing: 0.08em;
+    }
+    .stage-title { font-weight: 700; font-size: 14px; margin: 4px 0 6px; }
+    .stage-desc { font-size: 12px; color: var(--muted); line-height: 1.45; margin-bottom: 8px; }
+    .stage-apis { display: flex; flex-wrap: wrap; gap: 5px; }
+    .stage-chip {
+      font-family: var(--mono); font-size: 10px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      padding: 2px 6px; border-radius: 5px; color: var(--text-soft);
+      cursor: pointer;
+    }
+    .stage-chip:hover { border-color: var(--b2026); color: var(--text); }
+
+    /* Right Inspector */
+    .inspector {
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      overflow-y: auto;
+      padding: 18px;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-family: var(--mono); font-size: 10px; font-weight: 700;
+      padding: 3px 8px; border-radius: 999px;
+    }
+    .badge-2026 { background: rgba(6,182,212,0.16); color: var(--b2026-text); border: 1px solid rgba(6,182,212,0.4); }
+    .badge-2025 { background: rgba(129,140,248,0.16); color: var(--b2025-text); border: 1px solid rgba(129,140,248,0.4); }
+    .badge-widely { background: rgba(34,197,94,0.15); color: var(--bwide-text); border: 1px solid rgba(34,197,94,0.35); }
+    .badge-ctx { background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); }
+
+    .insp-h2 { margin: 6px 0 4px; font-size: 18px; letter-spacing: -0.02em; }
+    .insp-desc { margin: 0; color: var(--text-soft); line-height: 1.55; }
+
+    .box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .box-label {
+      font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--muted); font-weight: 700; margin-bottom: 8px;
+    }
+
+    .flow-steps {
+      display: flex; align-items: stretch; gap: 6px;
+    }
+    .flow-step {
+      flex: 1; background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 7px; padding: 7px; font-size: 11px; line-height: 1.35;
+    }
+    .flow-step strong { display: block; font-size: 10px; color: var(--b2026-text); margin-bottom: 2px; font-family: var(--mono); }
+
+    pre.code-block {
+      color-scheme: dark;
+      margin: 0; background: #07090d; border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px;
+      font-family: var(--mono); font-size: 11px; line-height: 1.5;
+      color: #e2e8f0; overflow-x: auto; white-space: pre-wrap;
+    }
+
+    .demo-out {
+      color-scheme: dark;
+      margin-top: 8px;
+      background: #07090d; border: 1px dashed #334155;
+      border-radius: 8px; padding: 9px;
+      font-family: var(--mono); font-size: 11px; color: #a5f3fc;
+      min-height: 36px; white-space: pre-wrap;
+    }
+
+    /* Interactive Demo Widget Stage inside Inspector */
+    .live-stage {
+      margin-top: 8px;
+      padding: 10px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .vt-box {
+      padding: 10px; border-radius: 8px;
+      background: linear-gradient(135deg, #312e81, #0f172a);
+      color: #f8fafc;
+      border: 1px solid #4f46e5;
+      transition: background 0.2s;
+      view-transition-name: demo-card;
+    }
+    .vt-box.alt {
+      background: linear-gradient(135deg, #0e7490, #0f172a);
+      border-color: #06b6d4;
+    }
+    [popover] {
+      background: #1e293b; color: #f8fafc;
+      border: 1px solid #38bdf8; border-radius: 10px;
+      padding: 14px 18px; box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+      max-width: 280px;
+    }
+    [popover]::backdrop { background: rgba(0,0,0,0.5); backdrop-filter: blur(2px); }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="home-link" href="./index.html" aria-label="Back to all visual models"><span aria-hidden="true">←</span> Home</a>
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">B</div>
+      <h1 class="brand-title">Web Platform Visual Model</h1>
+    </div>
+
+    <nav class="tabs" aria-label="Views">
+      <button type="button" id="viewMapBtn" class="tab-btn active">Architecture Stack</button>
+      <button type="button" id="viewLoopBtn" class="tab-btn">Frame &amp; Event Loop</button>
+    </nav>
+
+    <label class="visually-hidden" for="searchInput">Search Web APIs</label>
+    <input id="searchInput" class="search-box" type="search" placeholder="Search API (e.g. Anchor, Navigation, Popover)..." />
+
+    <label class="visually-hidden" for="tierFilter">Filter by Baseline tier</label>
+    <select id="tierFilter" class="filter-sel">
+      <option value="all">All Baseline Tiers</option>
+      <option value="2026">Baseline 2026</option>
+      <option value="2025">Baseline 2025</option>
+      <option value="widely">Widely Available</option>
+    </select>
+
+    <label class="visually-hidden" for="ctxFilter">Filter by execution context</label>
+    <select id="ctxFilter" class="filter-sel">
+      <option value="all">All Execution Contexts</option>
+      <option value="Main Thread">Main Thread</option>
+      <option value="Compositor / GPU">Compositor / GPU</option>
+      <option value="Top Layer">Top Layer</option>
+      <option value="Network / Security">Network / Security</option>
+      <option value="Worker / Storage">Worker / Storage</option>
+    </select>
+
+    <div id="probeSummary" class="probe-pill">Probing browser...</div>
+    <button type="button" class="theme-toggle" id="themeToggle">
+      <span class="theme-opt-dark"><span aria-hidden="true">🌙</span><span>Dark</span><span class="visually-hidden"> theme</span></span>
+      <span class="theme-opt-light"><span aria-hidden="true">☀️</span><span>Light</span><span class="visually-hidden"> theme</span></span>
+    </button>
+  </header>
+
+  <div class="layout">
+    <!-- Left Visual Canvas -->
+    <main class="canvas-pane">
+      <div class="legend">
+        <div class="legend-item"><span class="dot dot-2026"></span> Baseline 2026 (Newly Available)</div>
+        <div class="legend-item"><span class="dot dot-2025"></span> Baseline 2025</div>
+        <div class="legend-item"><span class="dot dot-wide"></span> Widely Available Core</div>
+        <div class="legend-item" style="margin-left:auto;">Click any API node to inspect &amp; test live →</div>
+      </div>
+
+      <!-- Mode A: 6-Layer Architecture Map -->
+      <section id="mapView" class="stack"></section>
+
+      <!-- Mode B: Frame & Event Loop Simulator -->
+      <section id="loopView" class="hidden">
+        <div class="loop-controls">
+          <button id="loopPlayBtn" class="btn primary">▶ Auto-Step Frame</button>
+          <button id="loopStepBtn" class="btn">Next Phase →</button>
+          <button id="loopResetBtn" class="btn">Reset</button>
+          <span id="loopStatus" style="margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--muted);">
+            Phase 1 of 6 — Click any API chip to inspect
+          </span>
+        </div>
+        <div id="loopStages" class="pipeline-track"></div>
+        <div class="box">
+          <div class="box-label">Why Execution Order Matters in Modern Browsers</div>
+          <div id="loopDetail" style="color:var(--text-soft);line-height:1.55;"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Right Inspector Panel -->
+    <aside class="inspector">
+      <div>
+        <div id="inspBadges" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+        <h2 id="inspTitle" class="insp-h2">Select an API</h2>
+        <p id="inspSummary" class="insp-desc"></p>
+      </div>
+
+      <div class="box">
+        <div class="box-label">How It Works Under the Hood</div>
+        <div id="inspFlow" class="flow-steps"></div>
+      </div>
+
+      <div class="box">
+        <div class="box-label">Replaces Legacy Pattern / Library</div>
+        <div id="inspReplaces" style="font-size:12px;color:var(--text-soft);line-height:1.45;"></div>
+      </div>
+
+      <div class="box">
+        <div class="box-label">Minimal Baseline Pattern</div>
+        <pre id="inspCode" class="code-block"></pre>
+      </div>
+
+      <div class="box">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <span class="box-label" style="margin:0;">Interactive Live Browser Test</span>
+          <button id="runDemoBtn" class="btn primary" style="padding:4px 10px;font-size:11px;">▶ Run Live</button>
+        </div>
+        <div id="livePreviewArea"></div>
+        <div id="inspOutput" class="demo-out">Click "Run Live" to execute against your current browser engine.</div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const LAYERS = [
+      {
+        id: "nav",
+        title: "1. Navigation, Network & Security Boundary",
+        sub: "Before & during document/resource loading",
+        arrow: "↓ URLs, streams & sanitized payloads enter Document ↓"
+      },
+      {
+        id: "html",
+        title: "2. HTML, DOM & Top-Layer UI",
+        sub: "Declarative state, focus & stacking outside z-index",
+        arrow: "↓ Elements & state attributes feed Style Engine ↓"
+      },
+      {
+        id: "css",
+        title: "3. CSS Engine, Layout & Compositor",
+        sub: "Spatial math, theming & off-main-thread motion",
+        arrow: "↓ Observers & events react to layout/scroll changes ↓"
+      },
+      {
+        id: "js",
+        title: "4. Main-Thread JS, Observers & Data APIs",
+        sub: "Reactive DOM observation & standard-lib primitives",
+        arrow: "↓ Measured per 16.6ms / 8.3ms frame budget ↓"
+      },
+      {
+        id: "perf",
+        title: "5. Rendering Pipeline & Telemetry",
+        sub: "Frame timing, Core Web Vitals & paint skipping",
+        arrow: "↓ Heavy compute & persistence offload off-thread ↓"
+      },
+      {
+        id: "offthread",
+        title: "6. Workers, Concurrency & Persistent Storage",
+        sub: "Background threads, cross-tab sync & local files",
+        arrow: ""
+      }
+    ];
+
+    const APIS = [
+      // LAYER 1: Navigation, Network & Security
+      {
+        id: "navigation-api",
+        layer: "nav",
+        name: "Navigation API",
+        tier: "2026",
+        ctx: "Network / Security",
+        role: "Unified SPA routing & history stack",
+        tags: ["SPA", "Routing"],
+        desc: "Replaces the fragmented pushState + popstate + click-hijack setup with a single centralized 'navigate' event, intercept(), and a full inspectable navigation.entries() stack.",
+        flow: ["User clicks link / back", "Browser fires NavigateEvent", "e.intercept() renders view"],
+        replaces: "History API boilerplate + basic client router libraries (~10–25KB).",
+        code: `navigation.addEventListener("navigate", (e) => {\n  if (!e.canIntercept) return;\n  e.intercept({\n    async handler() { await render(e.destination.url); }\n  });\n});`,
+        probe: () => "navigation" in window && typeof window.navigation?.addEventListener === "function",
+        demo: (out) => {
+          if (!("navigation" in window)) return (out.textContent = "Not supported in this browser.");
+          const entries = navigation.entries().map((e, i) => `${i}: ${e.url.slice(-36)}`).join("\n");
+          out.textContent = `navigation.canGoBack = ${navigation.canGoBack}\nCurrent entries (${navigation.entries().length}):\n${entries}`;
+        }
+      },
+      {
+        id: "urlpattern",
+        layer: "nav",
+        name: "URLPattern",
+        tier: "2025",
+        ctx: "Main Thread",
+        role: "Declarative route & URL matching",
+        tags: ["Routing", "Regex-free"],
+        desc: "Matches URLs against Express-like patterns (:id, *) in both main thread and Service Workers without brittle hand-rolled regular expressions.",
+        flow: ["Compile URLPattern", "Call .exec(url)", "Extract named groups"],
+        replaces: "path-to-regexp & custom route-matching regexes.",
+        code: `const p = new URLPattern({ pathname: "/users/:id" });\nconst match = p.exec("https://app.dev/users/42");\n// match.pathname.groups.id === "42"`,
+        probe: () => typeof URLPattern === "function",
+        demo: (out) => {
+          if (typeof URLPattern !== "function") return (out.textContent = "URLPattern not supported.");
+          const p = new URLPattern({ pathname: "/docs/:section/:slug" });
+          const res = p.exec("https://example.com/docs/baseline/anchor-positioning");
+          out.textContent = "Pattern: /docs/:section/:slug\nGroups: " + JSON.stringify(res.pathname.groups, null, 2);
+        }
+      },
+      {
+        id: "trusted-types",
+        layer: "nav",
+        name: "Trusted Types",
+        tier: "2026",
+        ctx: "Network / Security",
+        role: "Blocks DOM XSS sinks at API level",
+        tags: ["Security", "CSP"],
+        desc: "Enforces that dangerous DOM sinks (innerHTML, script.src) only accept typed TrustedHTML/TrustedScript objects created by an explicit sanitizer policy.",
+        flow: ["CSP enforces policy", "Raw string to sink throws", "Policy returns TrustedHTML"],
+        replaces: "Ad-hoc sanitization discipline & unguarded innerHTML assignments.",
+        code: `const policy = trustedTypes.createPolicy("ui", {\n  createHTML: (s) => sanitize(s)\n});\nel.innerHTML = policy.createHTML("<b>Safe</b>");`,
+        probe: () => "trustedTypes" in window,
+        demo: (out) => {
+          if (!("trustedTypes" in window)) return (out.textContent = "Trusted Types API not exposed in this browser.");
+          try {
+            const p = trustedTypes.createPolicy("demo-" + Date.now(), { createHTML: (s) => s.replace(/</g, "&lt;") });
+            const safe = p.createHTML("<script>alert(1)<\/script>");
+            out.textContent = `Policy created!\nTrustedHTML? ${trustedTypes.isHTML(safe)}\nOutput: ${safe.toString()}`;
+          } catch (err) {
+            out.textContent = "Policy test: " + err.message;
+          }
+        }
+      },
+      {
+        id: "fetch-streams",
+        layer: "nav",
+        name: "Fetch + Byte Streams",
+        tier: "2026",
+        ctx: "Network / Security",
+        role: "Zero-copy streaming network I/O",
+        tags: ["Streaming", "BYOB"],
+        desc: "Streams HTTP responses chunk-by-chunk (ideal for AI token streams or large files), with Baseline 2026 readable byte streams enabling zero-copy BYOB readers.",
+        flow: ["fetch() returns body", "getReader({mode:'byob'})", "Process chunks immediately"],
+        replaces: "axios + full-payload buffering before parsing.",
+        code: `const res = await fetch("/stream");\nfor await (const chunk of res.body) {\n  decodeAndRender(chunk);\n}`,
+        probe: () => typeof ReadableByteStreamController === "function" && typeof fetch === "function",
+        demo: async (out) => {
+          const rs = new ReadableStream({
+            type: "bytes",
+            start(c) {
+              c.enqueue(new TextEncoder().encode("Chunk-1 | "));
+              c.enqueue(new TextEncoder().encode("Chunk-2 (BYOB Byte Stream)"));
+              c.close();
+            }
+          });
+          const reader = rs.getReader({ mode: "byob" });
+          const buf = new Uint8Array(64);
+          const { value } = await reader.read(buf);
+          out.textContent = "Read via BYOB reader: " + new TextDecoder().decode(value);
+        }
+      },
+      {
+        id: "reporting-api",
+        layer: "nav",
+        name: "Reporting API & CSP",
+        tier: "2026",
+        ctx: "Network / Security",
+        role: "Structured browser error/CSP telemetry",
+        tags: ["Observability", "Security"],
+        desc: "Captures deprecations, interventions, and CSP violations asynchronously via ReportingObserver or report-to endpoints without blocking the main thread.",
+        flow: ["Violation/deprecation occurs", "Browser queues report", "ReportingObserver receives JSON"],
+        replaces: "Custom window.onerror hacks for policy & deprecation tracking.",
+        code: `new ReportingObserver((reports) => {\n  console.log(reports.map(r => r.toJSON()));\n}).observe();`,
+        probe: () => typeof ReportingObserver === "function",
+        demo: (out) => {
+          out.textContent = `ReportingObserver supported: ${typeof ReportingObserver === "function"}\nSecurityPolicyViolationEvent: ${"SecurityPolicyViolationEvent" in window}`;
+        }
+      },
+
+      // LAYER 2: HTML, DOM & Top-Layer UI
+      {
+        id: "popover-api",
+        layer: "html",
+        name: "Popover API",
+        tier: "2025",
+        ctx: "Top Layer",
+        role: "Native light-dismiss & top-layer overlays",
+        tags: ["Zero-JS", "Top Layer"],
+        desc: "Promotes any element with [popover] into the browser's Top Layer (above all z-index & overflow:hidden), with automatic Escape/outside-click light dismiss.",
+        flow: ["Trigger button clicked", "Promoted to Top Layer", "Light-dismiss / Esc closes"],
+        replaces: "Portal wrappers, z-index wars, click-outside listeners.",
+        code: `<button popovertarget="menu">Open</button>\n<div id="menu" popover>Top-layer menu</div>`,
+        probe: () => HTMLElement.prototype.hasOwnProperty("popover"),
+        demo: (out, stage) => {
+          stage.innerHTML = `
+            <button popovertarget="live-pop" class="btn">Toggle Real Popover</button>
+            <div id="live-pop" popover>
+              <strong>Native Top Layer!</strong>
+              <p style="margin:6px 0 0;font-size:12px;color:#cbd5e1;">Click outside or press Esc to dismiss. Zero JS listeners used.</p>
+            </div>`;
+          out.textContent = "Click 'Toggle Real Popover' above to see Top-Layer rendering + light-dismiss.";
+        }
+      },
+      {
+        id: "invoker-commands",
+        layer: "html",
+        name: "Invoker Commands",
+        tier: "2025",
+        ctx: "Top Layer",
+        role: "Declarative commandfor / command actions",
+        tags: ["HTML", "Zero-JS"],
+        desc: "Lets <button commandfor='id' command='show-modal|toggle-popover|--custom'> control dialogs, popovers, or custom components declaratively without click handlers.",
+        flow: ["Button activated", "Browser fires CommandEvent", "Target executes built-in/custom"],
+        replaces: "Boilerplate addEventListener('click', () => dialog.showModal()).",
+        code: `<button commandfor="dlg" command="show-modal">Open</button>\n<dialog id="dlg">\n  <button commandfor="dlg" command="close">Close</button>\n</dialog>`,
+        probe: () => "commandForElement" in HTMLButtonElement.prototype,
+        demo: (out, stage) => {
+          const supported = "commandForElement" in HTMLButtonElement.prototype;
+          stage.innerHTML = `
+            <button type="button" commandfor="inv-pop" command="toggle-popover" class="btn">Invoker Button</button>
+            <div id="inv-pop" popover>Triggered via command="toggle-popover"</div>`;
+          out.textContent = `commandForElement in HTMLButtonElement: ${supported}\nClick 'Invoker Button' above to test.`;
+        }
+      },
+      {
+        id: "dialog-open",
+        layer: "html",
+        name: "<dialog> + :open & ToggleEvent.source",
+        tier: "2026",
+        ctx: "Top Layer",
+        role: "Modals, focus trap & trigger source",
+        tags: ["A11y", "Top Layer"],
+        desc: "Native modal focus trapping & backdrop, enhanced by the Baseline 2026 :open pseudo-class and ToggleEvent.source telling you which button opened a popover.",
+        flow: ["showModal() or toggle", "Browser traps focus in Top Layer", "Matches :open & fires ToggleEvent"],
+        replaces: "focus-trap, react-modal, manual activeElement restore.",
+        code: `dialog:open { animation: fadeIn .2s; }\npopover.addEventListener("toggle", (e) => {\n  console.log("Opened by:", e.source);\n});`,
+        probe: () => typeof HTMLDialogElement === "function" && CSS.supports("selector(:open)"),
+        demo: (out) => {
+          const openSupport = CSS.supports("selector(:open)");
+          const srcSupport = "source" in ToggleEvent.prototype;
+          out.textContent = `HTMLDialogElement: ${typeof HTMLDialogElement === "function"}\nCSS :open selector: ${openSupport}\nToggleEvent.source: ${srcSupport}`;
+        }
+      },
+      {
+        id: "field-sizing",
+        layer: "html",
+        name: "field-sizing: content",
+        tier: "2026",
+        ctx: "Main Thread",
+        role: "Auto-growing inputs & textareas in CSS",
+        tags: ["Forms", "Zero-JS"],
+        desc: "Allows <textarea>, <input>, and <select> to automatically resize to fit their content natively without measuring scrollHeight in JavaScript.",
+        flow: ["User types text", "Intrinsic size updates", "Layout resizes control"],
+        replaces: "react-textarea-autosize & input-event scrollHeight hacks.",
+        code: `textarea {\n  field-sizing: content;\n  min-height: 2.5rem;\n  max-height: 12rem;\n}`,
+        probe: () => CSS.supports("field-sizing: content"),
+        demo: (out, stage) => {
+          stage.innerHTML = `<textarea style="field-sizing:content;width:100%;min-height:42px;background:#090b10;color:#fff;border:1px solid #334155;border-radius:6px;padding:6px;font-family:inherit;">Type multiple lines here to watch CSS auto-resize...</textarea>`;
+          out.textContent = `CSS.supports("field-sizing: content") => ${CSS.supports("field-sizing: content")}`;
+        }
+      },
+
+      // LAYER 3: CSS Engine, Layout & Compositor
+      {
+        id: "anchor-positioning",
+        layer: "css",
+        name: "CSS Anchor Positioning",
+        tier: "2026",
+        ctx: "Compositor / GPU",
+        role: "Tether tooltips & menus with collision fallback",
+        tags: ["Layout", "Zero-JS"],
+        desc: "Positions floating UI relative to any anchor element using anchor-name, position-anchor, anchor(), and @position-try fallbacks when near viewport edges.",
+        flow: ["Tag anchor-name: --btn", "Set position-anchor: --btn", "Engine flips via position-try"],
+        replaces: "Popper.js / Floating UI (~12–20KB JS) for tooltips & dropdowns.",
+        code: `.trigger { anchor-name: --a; }\n.tip {\n  position: fixed;\n  position-anchor: --a;\n  position-area: top;\n  position-try-fallbacks: flip-block;\n}`,
+        probe: () => CSS.supports("anchor-name: --x"),
+        demo: (out) => {
+          out.textContent = `anchor-name supported: ${CSS.supports("anchor-name: --a")}\nposition-area supported: ${CSS.supports("position-area: top")}\nposition-try-fallbacks supported: ${CSS.supports("position-try-fallbacks: flip-block")}`;
+        }
+      },
+      {
+        id: "container-style",
+        layer: "css",
+        name: "Container Size & Style Queries",
+        tier: "2026",
+        ctx: "Main Thread",
+        role: "Component-level responsive & variant styling",
+        tags: ["CSS", "Theming"],
+        desc: "Size queries adapt components to parent width; Baseline 2026 Style Queries (@container style(--variant: compact)) let components react to CSS custom property tokens.",
+        flow: ["Ancestor sets --theme: dark", "Child queries @container style()", "Variant rules apply natively"],
+        replaces: "Prop-drilling variant classes & ResizeObserver class toggles.",
+        code: `@container style(--variant: compact) {\n  .card { flex-direction: row; padding: 8px; }\n}`,
+        probe: () => CSS.supports("container-type: inline-size"),
+        demo: (out) => {
+          let styleQ = false;
+          try { styleQ = CSS.supports("container-type: normal") && matchMedia !== undefined; } catch {}
+          out.textContent = `Size queries (container-type): ${CSS.supports("container-type: inline-size")}\nTip: @container style(--var: val) reached Baseline in May 2026.`;
+        }
+      },
+      {
+        id: "view-transitions",
+        layer: "css",
+        name: "View Transitions API",
+        tier: "2025",
+        ctx: "Compositor / GPU",
+        role: "GPU-composited DOM state morphing",
+        tags: ["Motion", "GPU"],
+        desc: "Snapshots old DOM state, runs your DOM update, snapshots new state, and smoothly cross-fades/morphs matching view-transition-name elements on the compositor.",
+        flow: ["Snapshot old pixels", "Mutate DOM in callback", "Compositor morphs pseudo-tree"],
+        replaces: "Complex FLIP animation libraries for route/state transitions.",
+        code: `document.startViewTransition(() => {\n  card.classList.toggle("expanded");\n});`,
+        probe: () => typeof document.startViewTransition === "function",
+        demo: (out, stage) => {
+          stage.innerHTML = `<div id="vtCard" class="vt-box"><strong>View Transition Card</strong><div style="font-size:11px;color:#cbd5e1;">Click 'Run Live' to morph state via startViewTransition()</div></div>`;
+          const card = document.getElementById("vtCard");
+          const toggle = () => card.classList.toggle("alt");
+          if (typeof document.startViewTransition === "function") {
+            document.startViewTransition(toggle);
+            out.textContent = "Executed document.startViewTransition()!";
+          } else {
+            toggle();
+            out.textContent = "Fallback executed (startViewTransition not supported).";
+          }
+        }
+      },
+      {
+        id: "scroll-driven",
+        layer: "css",
+        name: "Scroll-Driven Animations",
+        tier: "2026",
+        ctx: "Compositor / GPU",
+        role: "60/120fps scroll-linked animations off main thread",
+        tags: ["GPU", "Zero-JS"],
+        desc: "Drives @keyframes directly from scroll progress (scroll()) or element viewport entry (view()) on the compositor thread — zero scroll event jank.",
+        flow: ["Attach animation-timeline", "Compositor reads scroll offset", "Transforms run off main thread"],
+        replaces: "window.onscroll + GSAP ScrollTrigger for progress/parallax.",
+        code: `.progress-bar {\n  animation: grow linear;\n  animation-timeline: scroll(root);\n}`,
+        probe: () => CSS.supports("animation-timeline: scroll()"),
+        demo: (out) => {
+          out.textContent = `animation-timeline: scroll() => ${CSS.supports("animation-timeline: scroll()")}\nanimation-timeline: view() => ${CSS.supports("animation-timeline: view()")}`;
+        }
+      },
+      {
+        id: "starting-style",
+        layer: "css",
+        name: "@starting-style & allow-discrete",
+        tier: "2025",
+        ctx: "Compositor / GPU",
+        role: "CSS entry/exit transitions for display:none & Top Layer",
+        tags: ["CSS", "Transitions"],
+        desc: "Defines initial pre-render styles for elements entering from display:none or Top Layer, while transition-behavior: allow-discrete animates discrete properties on exit.",
+        flow: ["Element enters from none", "@starting-style sets frame 0", "Transitions smoothly to open"],
+        replaces: "requestAnimationFrame double-tick class hacks & JS mount timers.",
+        code: `dialog[open] {\n  opacity: 1;\n  transition: opacity .25s, display .25s allow-discrete;\n  @starting-style { opacity: 0; }\n}`,
+        probe: () => CSS.supports("transition-behavior: allow-discrete"),
+        demo: (out) => {
+          out.textContent = `transition-behavior: allow-discrete => ${CSS.supports("transition-behavior: allow-discrete")}`;
+        }
+      },
+      {
+        id: "contrast-shape",
+        layer: "css",
+        name: "contrast-color() & shape()",
+        tier: "2026",
+        ctx: "Main Thread",
+        role: "Auto accessible contrast & responsive CSS paths",
+        tags: ["A11y", "Geometry"],
+        desc: "contrast-color() computes black/white accessible foregrounds from any background token; shape() draws responsive clip-paths using %, rem, and CSS variables.",
+        flow: ["Read bg color / box size", "Evaluate contrast / shape cmds", "Apply accessible ink / clip"],
+        replaces: "JS color-contrast helpers & fixed-pixel SVG path strings.",
+        code: `.badge {\n  background: var(--brand);\n  color: contrast-color(var(--brand));\n  clip-path: shape(from 0 0, hline to 100%, vline to 80%, close);\n}`,
+        probe: () => CSS.supports("color: contrast-color(#4f46e5)") || CSS.supports("clip-path: shape(from 0 0, line to 100% 100%)"),
+        demo: (out) => {
+          out.textContent = `contrast-color() => ${CSS.supports("color: contrast-color(#4f46e5)")}\nshape() => ${CSS.supports("clip-path: shape(from 0 0, line to 100% 100%)")}`;
+        }
+      },
+
+      // LAYER 4: Main-Thread JS, Observers & Data APIs
+      {
+        id: "observers",
+        layer: "js",
+        name: "DOM Observers (Resize / Intersection / Mutation)",
+        tier: "widely",
+        ctx: "Main Thread",
+        role: "Async layout, visibility & DOM tree observation",
+        tags: ["Performance", "Async"],
+        desc: "Replaces polling and layout-thrashing scroll/resize listeners with batched browser callbacks fired right at the optimal point in the rendering pipeline.",
+        flow: ["DOM/Layout/Scroll changes", "Browser batches entries", "Observer runs before Paint"],
+        replaces: "window resize polling, getBoundingClientRect() scroll loops.",
+        code: `new IntersectionObserver((entries) => {\n  entries.forEach(e => e.isIntersecting && load(e.target));\n}).observe(el);`,
+        probe: () => "IntersectionObserver" in window && "ResizeObserver" in window && "MutationObserver" in window,
+        demo: (out, stage) => {
+          stage.innerHTML = `<div id="obsBox" style="resize:horizontal;overflow:auto;min-width:120px;max-width:100%;padding:8px;background:#090b10;border:1px solid #38bdf8;border-radius:6px;">Drag bottom-right corner to resize ↔</div>`;
+          const ro = new ResizeObserver((entries) => {
+            const { width, height } = entries[0].contentRect;
+            out.textContent = `ResizeObserver fired!\ncontentRect: ${Math.round(width)}px × ${Math.round(height)}px`;
+          });
+          ro.observe(document.getElementById("obsBox"));
+        }
+      },
+      {
+        id: "scrollend-caret",
+        layer: "js",
+        name: "scrollend & caretPositionFromPoint",
+        tier: "2025",
+        ctx: "Main Thread",
+        role: "Exact scroll completion & hit-test caret API",
+        tags: ["UX", "Editors"],
+        desc: "scrollend fires accurately after smooth/momentum scrolling finishes; document.caretPositionFromPoint(x,y) resolves exact text node + character offset under a pointer.",
+        flow: ["User scrolls / clicks text", "Momentum settles / hit-test", "Exact offset delivered"],
+        replaces: "150ms scroll debounce timers & webkit-only caretRangeFromPoint.",
+        code: `scroller.addEventListener("scrollend", () => syncActiveTab());\nconst pos = document.caretPositionFromPoint(x, y);`,
+        probe: () => "onscrollend" in window && typeof document.caretPositionFromPoint === "function",
+        demo: (out) => {
+          out.textContent = `onscrollend in window: ${"onscrollend" in window}\ncaretPositionFromPoint: ${typeof document.caretPositionFromPoint === "function"}`;
+        }
+      },
+      {
+        id: "promise-try",
+        layer: "js",
+        name: "Promise.try() & AbortSignal.any()",
+        tier: "2025",
+        ctx: "Main Thread",
+        role: "Unified sync/async error capture & composed cancellation",
+        tags: ["Async", "Control Flow"],
+        desc: "Promise.try(fn) wraps functions that might throw synchronously OR return a promise; AbortSignal.any([sig1, timeout]) combines user cancel + timeouts cleanly.",
+        flow: ["Call sync/async fn", "Sync throws become rejections", "Any signal aborts fetch/task"],
+        replaces: "p-try package & manual AbortController forwarding.",
+        code: `await Promise.try(() => maybeSyncParse(input));\nfetch(url, { signal: AbortSignal.any([ctrl.signal, AbortSignal.timeout(5000)]) });`,
+        probe: () => typeof Promise.try === "function" && typeof AbortSignal.any === "function",
+        demo: async (out) => {
+          const pTry = typeof Promise.try === "function";
+          let msg = `Promise.try: ${pTry}, AbortSignal.any: ${typeof AbortSignal.any === "function"}\n`;
+          if (pTry) {
+            await Promise.try(() => { throw new Error("Sync throw caught as Promise rejection!"); })
+              .catch((e) => { msg += "Caught cleanly: " + e.message; });
+          }
+          out.textContent = msg;
+        }
+      },
+      {
+        id: "js-stdlib",
+        layer: "js",
+        name: "Math.sumPrecise / groupBy / fromAsync / Intl.Locale",
+        tier: "2026",
+        ctx: "Main Thread",
+        role: "Accurate math, grouping, async arrays & locale parsing",
+        tags: ["JS Stdlib", "Zero-Deps"],
+        desc: "Platform standard-library upgrades: exact floating-point summation (Math.sumPrecise), Object.groupBy(), Array.fromAsync(), and structured Intl.Locale metadata.",
+        flow: ["Pass iterable / locale tag", "Native C++ engine executes", "Exact result without deps"],
+        replaces: "lodash.groupBy, decimal summation helpers, locale regexes.",
+        code: `Math.sumPrecise([0.1, 0.2]); // 0.30000000000000004 exact IEEE\nObject.groupBy(items, x => x.type);\nnew Intl.Locale("en-GB").getWeekInfo?.();`,
+        probe: () => typeof Object.groupBy === "function" && typeof Intl.Locale === "function",
+        demo: (out) => {
+          const loc = new Intl.Locale("en-GB");
+          const grouped = Object.groupBy([{ t: "css", n: "Anchor" }, { t: "js", n: "Nav" }], (x) => x.t);
+          const sumInfo = typeof Math.sumPrecise === "function"
+            ? `Math.sumPrecise([1e20, 1, -1e20]) = ${Math.sumPrecise([1e20, 1, -1e20])} (vs reduce: ${(1e20 + 1 - 1e20)})`
+            : "Math.sumPrecise not in this browser yet";
+          out.textContent = `${sumInfo}\nIntl.Locale("en-GB"): lang=${loc.language}, region=${loc.region}\nObject.groupBy keys: ${Object.keys(grouped).join(", ")}`;
+        }
+      },
+      {
+        id: "uint8-base64",
+        layer: "js",
+        name: "Uint8Array Base64 / Hex & structuredClone",
+        tier: "2025",
+        ctx: "Main Thread",
+        role: "Native binary encoding & deep cloning",
+        tags: ["Binary", "Zero-Deps"],
+        desc: "Converts binary buffers directly to/from Base64 or Hex without UTF-16 btoa() corruption; structuredClone() deep-copies cyclic graphs, Maps, Sets, and ArrayBuffers.",
+        flow: ["Binary Uint8Array", ".toBase64() / .toHex()", "Lossless transport or clone"],
+        replaces: "lodash.cloneDeep + btoa(String.fromCharCode(...)) hacks.",
+        code: `const b64 = new Uint8Array([72, 105]).toBase64();\nconst clone = structuredClone({ map: new Map([["a", 1]]) });`,
+        probe: () => typeof structuredClone === "function" && typeof Uint8Array.prototype.toBase64 === "function",
+        demo: (out) => {
+          const bytes = new TextEncoder().encode("Baseline!");
+          const b64 = typeof bytes.toBase64 === "function" ? bytes.toBase64() : "(toBase64 N/A)";
+          const hex = typeof bytes.toHex === "function" ? bytes.toHex() : "(toHex N/A)";
+          out.textContent = `Uint8Array.toBase64(): ${b64}\nUint8Array.toHex(): ${hex}\nstructuredClone available: ${typeof structuredClone === "function"}`;
+        }
+      },
+
+      // LAYER 5: Rendering Pipeline & Telemetry
+      {
+        id: "content-visibility",
+        layer: "perf",
+        name: "content-visibility: auto",
+        tier: "2025",
+        ctx: "Main Thread",
+        role: "Skips layout & paint for offscreen subtrees",
+        tags: ["Performance", "Rendering"],
+        desc: "Tells the rendering engine to skip style, layout, and paint work for offscreen DOM subtrees until they approach the viewport — speeding up initial render dramatically.",
+        flow: ["Browser checks viewport proximity", "Offscreen subtree skipped", "Painted just before scroll-in"],
+        replaces: "Heavy JS virtual-scroller wrappers for medium/long pages.",
+        code: `.feed-card {\n  content-visibility: auto;\n  contain-intrinsic-size: auto 320px;\n}`,
+        probe: () => CSS.supports("content-visibility: auto"),
+        demo: (out) => {
+          out.textContent = `content-visibility: auto supported => ${CSS.supports("content-visibility: auto")}\ncontain-intrinsic-size supported => ${CSS.supports("contain-intrinsic-size: 300px")}`;
+        }
+      },
+      {
+        id: "perf-observer",
+        layer: "perf",
+        name: "PerformanceObserver (LCP / Event Timing)",
+        tier: "2025",
+        ctx: "Main Thread",
+        role: "Real-user Core Web Vitals & INP telemetry",
+        tags: ["RUM", "Vitals"],
+        desc: "Streams Largest Contentful Paint (LCP), Event Timing (INP), and long-frame entries directly from the browser's rendering pipeline to your analytics.",
+        flow: ["Frame commits / user interacts", "Engine records timestamp", "PerformanceObserver buffers entry"],
+        replaces: "Inaccurate Date.now() / load-event timing guesses.",
+        code: `new PerformanceObserver((list) => {\n  for (const e of list.getEntries()) console.log(e.name, e.startTime);\n}).observe({ type: "largest-contentful-paint", buffered: true });`,
+        probe: () => typeof PerformanceObserver === "function",
+        demo: (out) => {
+          const types = PerformanceObserver.supportedEntryTypes || [];
+          out.textContent = `Supported entry types:\n${types.join(", ")}`;
+        }
+      },
+
+      // LAYER 6: Workers, Concurrency & Storage
+      {
+        id: "workers-esm",
+        layer: "offthread",
+        name: "Workers, SharedWorker ESM & BroadcastChannel",
+        tier: "2026",
+        ctx: "Worker / Storage",
+        role: "Off-main-thread compute & cross-tab pub/sub",
+        tags: ["Multithread", "Sync"],
+        desc: "Dedicated & Shared Workers (now supporting ES modules in SharedWorkers as Baseline 2026) keep heavy work off the UI thread; BroadcastChannel syncs tabs instantly.",
+        flow: ["Spawn Worker / SharedWorker", "Post structured messages", "Tabs sync via BroadcastChannel"],
+        replaces: "Blocking main-thread parsing & localStorage polling between tabs.",
+        code: `new SharedWorker("/sync.js", { type: "module" });\nconst ch = new BroadcastChannel("auth");\nch.postMessage({ signedIn: true });`,
+        probe: () => typeof Worker === "function" && typeof BroadcastChannel === "function",
+        demo: (out) => {
+          const bc1 = new BroadcastChannel("baseline-demo");
+          const bc2 = new BroadcastChannel("baseline-demo");
+          bc2.onmessage = (e) => {
+            out.textContent = `BroadcastChannel delivered across contexts:\n${JSON.stringify(e.data)}`;
+            bc1.close(); bc2.close();
+          };
+          bc1.postMessage({ event: "tab-sync", ts: Date.now() });
+        }
+      },
+      {
+        id: "atomics-waitasync",
+        layer: "offthread",
+        name: "Atomics.waitAsync()",
+        tier: "2025",
+        ctx: "Worker / Storage",
+        role: "Non-blocking shared-memory coordination",
+        tags: ["Wasm", "Concurrency"],
+        desc: "Allows the main thread (where blocking Atomics.wait throws) to await a SharedArrayBuffer value change asynchronously as a Promise.",
+        flow: ["Worker writes SharedArrayBuffer", "Main thread calls waitAsync", "Promise resolves on notify()"],
+        replaces: "Main-thread polling loops over SharedArrayBuffer flags.",
+        code: `const res = Atomics.waitAsync(int32, 0, 0);\nif (res.async) await res.value;`,
+        probe: () => typeof Atomics === "object" && typeof Atomics.waitAsync === "function",
+        demo: (out) => {
+          out.textContent = `Atomics.waitAsync supported: ${typeof Atomics?.waitAsync === "function"}\nSharedArrayBuffer exposed (needs COOP/COEP headers): ${typeof SharedArrayBuffer === "function"}`;
+        }
+      },
+      {
+        id: "opfs-crypto",
+        layer: "offthread",
+        name: "OPFS, Web Locks & WebCrypto",
+        tier: "widely",
+        ctx: "Worker / Storage",
+        role: "Sandboxed local filesystem, mutexes & crypto",
+        tags: ["Storage", "Crypto"],
+        desc: "Origin Private File System (OPFS) gives fast file I/O (especially synchronous access in Workers for SQLite/Wasm), Web Locks prevent tab races, WebCrypto handles hashing/UUIDs.",
+        flow: ["Acquire navigator.locks", "Read/write OPFS file handle", "Sign/UUID via WebCrypto"],
+        replaces: "uuid npm pkg, IndexedDB hacks for large binary files.",
+        code: `const id = crypto.randomUUID();\nconst root = await navigator.storage.getDirectory();`,
+        probe: () => Boolean(navigator.storage?.getDirectory) && Boolean(crypto?.randomUUID),
+        demo: async (out) => {
+          const uuid = crypto.randomUUID();
+          const est = await navigator.storage?.estimate?.();
+          const mb = est?.quota ? Math.round(est.quota / 1024 / 1024) + " MB" : "unknown";
+          out.textContent = `crypto.randomUUID(): ${uuid}\nOPFS getDirectory(): ${Boolean(navigator.storage?.getDirectory)}\nStorage quota: ${mb}`;
+        }
+      }
+    ];
+
+    const LOOP_STAGES = [
+      {
+        num: "Phase 01",
+        title: "Navigation & Network",
+        desc: "URL resolution, Navigation API interception, Fetch byte streams, CSP / Trusted Types boundary checks.",
+        apis: ["navigation-api", "urlpattern", "fetch-streams", "trusted-types", "reporting-api"],
+        why: "Intercepting navigation via navigation.addEventListener('navigate') happens before the browser tears down the document, letting SPAs swap views smoothly while keeping native history & accessibility."
+      },
+      {
+        num: "Phase 02",
+        title: "Task Queue & Input / UI Events",
+        desc: "Browser dispatches user clicks, Invoker Commands, Popover light-dismiss, ToggleEvent, and scrollend.",
+        apis: ["popover-api", "invoker-commands", "dialog-open", "scrollend-caret"],
+        why: "Built-in Popover & Invoker Commands run browser-managed Top Layer state and focus restoration directly—often with zero JS tasks scheduled."
+      },
+      {
+        num: "Phase 03",
+        title: "JavaScript & Microtask Queue",
+        desc: "Synchronous JS finishes, then all Promise microtasks (Promise.try, Fetch resolutions, Atomics.waitAsync) drain before rendering.",
+        apis: ["promise-try", "js-stdlib", "uint8-base64", "atomics-waitasync", "workers-esm"],
+        why: "Keeping heavy work in Web Workers / SharedWorkers ensures this phase finishes in <4ms so the browser doesn't drop frames."
+      },
+      {
+        num: "Phase 04",
+        title: "rAF & Resize / Intersection Observers",
+        desc: "Right before Style/Layout, ResizeObserver & IntersectionObserver deliver batched geometry/visibility updates.",
+        apis: ["observers", "perf-observer"],
+        why: "Observers run in sync with the frame tick—reading sizes here avoids forced synchronous reflows (layout thrashing)."
+      },
+      {
+        num: "Phase 05",
+        title: "Style, Container Queries & Layout",
+        desc: "CSS cascades (:open, contrast-color()), Container Size/Style Queries evaluate, Anchor Positioning resolves, content-visibility skips offscreen boxes.",
+        apis: ["anchor-positioning", "container-style", "field-sizing", "contrast-shape", "content-visibility"],
+        why: "Native Anchor Positioning & field-sizing solve geometry inside the C++ layout pass in a single pass—no JS measure-then-reposition double frames."
+      },
+      {
+        num: "Phase 06",
+        title: "Paint, Top Layer & GPU Compositor",
+        desc: "Painted layers are uploaded to the GPU. View Transitions, Scroll-Driven Animations & @starting-style run smoothly at 60/120fps.",
+        apis: ["view-transitions", "scroll-driven", "starting-style"],
+        why: "Scroll-driven animations and View Transitions execute on the Compositor thread, staying silky smooth even if main-thread JS is busy."
+      }
+    ];
+
+    let selectedId = "anchor-positioning";
+    let loopIndex = 0;
+    let loopTimer = null;
+
+    const mapView = document.getElementById("mapView");
+    const loopView = document.getElementById("loopView");
+    const searchInput = document.getElementById("searchInput");
+    const tierFilter = document.getElementById("tierFilter");
+    const ctxFilter = document.getElementById("ctxFilter");
+
+    function safeProbe(api) {
+      try { return Boolean(api.probe()); } catch { return false; }
+    }
+
+    function updateProbeSummary() {
+      const supported = APIS.filter(safeProbe).length;
+      document.getElementById("probeSummary").textContent =
+        `Live in this browser: ${supported} / ${APIS.length} APIs`;
+    }
+
+    function matchesFilters(api) {
+      const q = searchInput.value.trim().toLowerCase();
+      const t = tierFilter.value;
+      const c = ctxFilter.value;
+      const hitQ = !q || api.name.toLowerCase().includes(q) || api.role.toLowerCase().includes(q) || api.tags.some(x => x.toLowerCase().includes(q));
+      const hitT = t === "all" || api.tier === t;
+      const hitC = c === "all" || api.ctx === c;
+      return hitQ && hitT && hitC;
+    }
+
+    function renderMap() {
+      mapView.replaceChildren();
+      LAYERS.forEach((layer) => {
+        const layerEl = document.createElement("div");
+        layerEl.className = "layer";
+        layerEl.innerHTML = `
+          <div class="layer-head">
+            <div class="layer-title">${layer.title}</div>
+            <div class="layer-sub">${layer.sub}</div>
+          </div>
+          <div class="nodes-grid"></div>
+        `;
+        const grid = layerEl.querySelector(".nodes-grid");
+        APIS.filter((a) => a.layer === layer.id).forEach((api) => {
+          const ok = safeProbe(api);
+          const btn = document.createElement("button");
+          btn.className = `api-node tier-${api.tier} ${api.id === selectedId ? "selected" : ""} ${matchesFilters(api) ? "" : "dimmed"}`;
+          btn.innerHTML = `
+            <div class="node-top">
+              <span class="node-name" title="${api.name}">${api.name}</span>
+              <span class="node-status" title="${ok ? "Supported in your browser" : "Not detected in this browser"}">${ok ? "✅" : "⚠️"}</span>
+            </div>
+            <div class="node-role">${api.role}</div>
+            <div class="node-tags">
+              <span class="mini-tag">${api.tier === "widely" ? "Widely" : "B-" + api.tier}</span>
+              <span class="mini-tag">${api.ctx.split(" ")[0]}</span>
+            </div>
+          `;
+          btn.addEventListener("click", () => selectApi(api.id));
+          grid.appendChild(btn);
+        });
+        mapView.appendChild(layerEl);
+        if (layer.arrow) {
+          const arr = document.createElement("div");
+          arr.className = "flow-arrow";
+          arr.textContent = layer.arrow;
+          mapView.appendChild(arr);
+        }
+      });
+    }
+
+    function renderLoop() {
+      const container = document.getElementById("loopStages");
+      container.replaceChildren();
+      LOOP_STAGES.forEach((st, idx) => {
+        const card = document.createElement("div");
+        card.className = `stage-card ${idx === loopIndex ? "active" : ""}`;
+        card.innerHTML = `
+          <div class="stage-num">${st.num}</div>
+          <div class="stage-title">${st.title}</div>
+          <div class="stage-desc">${st.desc}</div>
+          <div class="stage-apis"></div>
+        `;
+        const chips = card.querySelector(".stage-apis");
+        st.apis.forEach((id) => {
+          const api = APIS.find((a) => a.id === id);
+          if (!api) return;
+          const chip = document.createElement("span");
+          chip.className = "stage-chip";
+          chip.textContent = api.name;
+          chip.addEventListener("click", (e) => {
+            e.stopPropagation();
+            selectApi(api.id);
+          });
+          chips.appendChild(chip);
+        });
+        card.addEventListener("click", () => {
+          loopIndex = idx;
+          renderLoop();
+        });
+        container.appendChild(card);
+      });
+      const active = LOOP_STAGES[loopIndex];
+      document.getElementById("loopStatus").textContent = `${active.num} of 06 — ${active.title}`;
+      document.getElementById("loopDetail").textContent = active.why;
+    }
+
+    function selectApi(id) {
+      selectedId = id;
+      const api = APIS.find((a) => a.id === id);
+      if (!api) return;
+
+      const ok = safeProbe(api);
+      const tierLabel = api.tier === "widely" ? "Widely Available" : `Baseline ${api.tier}`;
+      document.getElementById("inspBadges").innerHTML = `
+        <span class="badge badge-${api.tier}">${tierLabel}</span>
+        <span class="badge badge-ctx">${api.ctx}</span>
+        <span class="badge badge-ctx">${ok ? "✅ Live in this browser" : "⚠️ Unsupported here"}</span>
+      `;
+      document.getElementById("inspTitle").textContent = api.name;
+      document.getElementById("inspSummary").textContent = api.desc;
+
+      document.getElementById("inspFlow").innerHTML = api.flow.map((step, i) => `
+        <div class="flow-step"><strong>STEP ${i + 1}</strong>${step}</div>
+      `).join("");
+
+      document.getElementById("inspReplaces").textContent = api.replaces;
+      document.getElementById("inspCode").textContent = api.code;
+
+      const stage = document.getElementById("livePreviewArea");
+      const out = document.getElementById("inspOutput");
+      stage.replaceChildren();
+      out.textContent = 'Click "Run Live" to execute against your current browser engine.';
+
+      renderMap();
+    }
+
+    document.getElementById("runDemoBtn").addEventListener("click", async () => {
+      const api = APIS.find((a) => a.id === selectedId);
+      const out = document.getElementById("inspOutput");
+      const stage = document.getElementById("livePreviewArea");
+      if (!api) return;
+      try {
+        await api.demo(out, stage);
+      } catch (err) {
+        out.textContent = "Error: " + err.message;
+      }
+    });
+
+    // View Switching
+    document.getElementById("viewMapBtn").addEventListener("click", (e) => {
+      e.target.classList.add("active");
+      document.getElementById("viewLoopBtn").classList.remove("active");
+      mapView.classList.remove("hidden");
+      loopView.classList.add("hidden");
+    });
+    document.getElementById("viewLoopBtn").addEventListener("click", (e) => {
+      e.target.classList.add("active");
+      document.getElementById("viewMapBtn").classList.remove("active");
+      loopView.classList.remove("hidden");
+      mapView.classList.add("hidden");
+    });
+
+    // Loop Controls
+    document.getElementById("loopStepBtn").addEventListener("click", () => {
+      loopIndex = (loopIndex + 1) % LOOP_STAGES.length;
+      renderLoop();
+    });
+    document.getElementById("loopResetBtn").addEventListener("click", () => {
+      clearInterval(loopTimer); loopTimer = null;
+      document.getElementById("loopPlayBtn").textContent = "▶ Auto-Step Frame";
+      loopIndex = 0;
+      renderLoop();
+    });
+    document.getElementById("loopPlayBtn").addEventListener("click", (e) => {
+      if (loopTimer) {
+        clearInterval(loopTimer); loopTimer = null;
+        e.target.textContent = "▶ Auto-Step Frame";
+      } else {
+        e.target.textContent = "⏸ Pause";
+        loopTimer = setInterval(() => {
+          loopIndex = (loopIndex + 1) % LOOP_STAGES.length;
+          renderLoop();
+        }, 2200);
+      }
+    });
+
+    [searchInput, tierFilter, ctxFilter].forEach((el) => el.addEventListener("input", renderMap));
+
+    updateProbeSummary();
+    renderLoop();
+    selectApi(selectedId);
+  </script>
+  <script>
+    (() => {
+      const meta = document.querySelector('meta[name="color-scheme"]');
+      const btn = document.getElementById("themeToggle");
+      const mq = window.matchMedia("(prefers-color-scheme: dark)");
+      const apply = (val) => { meta.content = (val === "light" || val === "dark") ? val : "light dark"; };
+      if (btn) {
+        btn.addEventListener("click", () => {
+          const sys = mq.matches ? "dark" : "light";
+          const current = (meta.content === "light" || meta.content === "dark") ? meta.content : sys;
+          const target = current === "dark" ? "light" : "dark";
+          if (target === sys) {
+            try { localStorage.removeItem("color-scheme"); } catch {}
+            apply(null);
+          } else {
+            try { localStorage.setItem("color-scheme", target); } catch {}
+            apply(target);
+          }
+        });
+      }
+      window.addEventListener("storage", (e) => {
+        if (e.key === "color-scheme") apply(e.newValue);
+      });
+      if (location.protocol === "file:") {
+        document.addEventListener("click", (e) => {
+          const a = e.target.closest('a[href$=".html"]');
+          if (!a) return;
+          if (meta.content === "light" || meta.content === "dark") {
+            const url = new URL(a.href, location.href);
+            url.searchParams.set("theme", meta.content);
+            a.href = url.toString();
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

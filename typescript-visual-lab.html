@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    try {
+      const stored = localStorage.getItem("color-scheme");
+      const qp = location.protocol === "file:" ? new URLSearchParams(location.search).get("theme") : null;
+      const val = (stored === "light" || stored === "dark") ? stored : (qp === "light" || qp === "dark" ? qp : "light dark");
+      document.querySelector('meta[name="color-scheme"]').content = val;
+    } catch {}
+  </script>
+  <title>TypeScript — Visual Type-System Lab</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#f8fafc, #07090e);
+      --surface: light-dark(#ffffff, #0f131c);
+      --surface-2: light-dark(#f1f5f9, #161b28);
+      --surface-hover: light-dark(#e2e8f0, #1d2334);
+      --surface-selected: light-dark(#dbeafe, #1f273c);
+      --dot-grid: light-dark(#cbd5e1, #181e2d);
+      --border: light-dark(#cbd5e1, #232a3b);
+      --border-hover: light-dark(#64748b, #465375);
+      --text: light-dark(#0f172a, #eef2ff);
+      --text-soft: light-dark(#334155, #cbd5e1);
+      --muted: light-dark(#475569, #8b95ad);
+      --metaphor-text: light-dark(#b45309, #fbbf24);
+      --progress-text: light-dark(#1d4ed8, #93c5fd);
+      --b-core-text: light-dark(#1d4ed8, #93c5fd);
+      --b-gen-text: light-dark(#0e7490, #67e8f9);
+      --b-adv-text: light-dark(#7e22ce, #d8b4fe);
+      --b-rt-text: light-dark(#15803d, #86efac);
+      --gotcha-text: light-dark(#991b1b, #fecaca);
+      --quiz-ok-text: light-dark(#15803d, #86efac);
+      --quiz-bad-text: light-dark(#b91c1c, #fca5a5);
+      --card-shadow-color: light-dark(rgba(15, 23, 42, 0.08), rgba(0, 0, 0, 0.45));
+      --ts: #3b82f6; --ts-text: light-dark(#1d4ed8, #93c5fd);
+      --gen: #06b6d4; --adv: #a855f7; --rt: #22c55e; --bad: #ef4444; --warn: #f59e0b;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
+    :root:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
+
+    html { box-sizing: border-box; }
+    body, header, nav, main, aside, section, div, span, h1, h2, h3, p, form, a, button, input, label {
+      box-sizing: inherit;
+    }
+    html, body {
+      margin: 0; height: 100dvh; display: flex; flex-direction: column;
+      background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 13px; overflow: hidden;
+    }
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      width: 1px !important;
+      height: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+    :where(a, button, input, select, textarea):focus-visible { outline: 2px solid var(--ts); outline-offset: 2px; }
+
+    .topbar {
+      min-height: 54px; background: var(--surface); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 8px 16px; user-select: none;
+    }
+    .brand { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 14px; padding-right: 14px; border-right: 1px solid var(--border); white-space: nowrap; }
+    .brand-badge {
+      width: 28px; height: 28px; border-radius: 7px; background: #2563eb;
+      display: grid; place-items: center; font-size: 12px; font-weight: 900; color: #fff; font-family: var(--mono);
+    }
+    .home-link {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 5px 10px; border-radius: 7px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--muted); text-decoration: none;
+      font-size: 12px; font-weight: 600; white-space: nowrap; flex-shrink: 0;
+      min-block-size: 28px;
+      transition: color 0.12s, border-color 0.12s, background 0.12s;
+    }
+    .home-link:hover { color: var(--text); border-color: var(--ts); background: var(--surface-hover); }
+    .theme-toggle {
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      min-inline-size: 32px; min-block-size: 28px; padding: 5px 10px;
+      border-radius: 7px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text);
+      cursor: pointer; font-family: inherit; font-size: 12px; font-weight: 600; white-space: nowrap; flex-shrink: 0;
+      transition: border-color 0.12s, background 0.12s;
+    }
+    .theme-toggle:hover { border-color: var(--ts); background: var(--surface-hover); }
+    .theme-opt-light { display: none; }
+    .theme-opt-dark { display: inline-flex; align-items: center; gap: 5px; }
+    @media (prefers-color-scheme: dark) {
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-opt-dark { display: none; }
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-opt-light { display: inline-flex; align-items: center; gap: 5px; }
+    }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-opt-dark { display: none; }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-opt-light { display: inline-flex; align-items: center; gap: 5px; }
+
+    .tabs { display: flex; background: var(--bg); padding: 3px; border-radius: 9px; border: 1px solid var(--border); gap: 3px; }
+    .tab-btn { background: transparent; border: none; color: var(--muted); padding: 6px 12px; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 12px; font-weight: 600; }
+    .tab-btn.active { background: var(--surface-2); color: var(--text); }
+    .progress-pill { margin-left: auto; font-family: var(--mono); font-size: 11px; background: rgba(59,130,246,0.14); border: 1px solid rgba(59,130,246,0.4); color: var(--progress-text); padding: 4px 11px; border-radius: 999px; white-space: nowrap; }
+
+    .shell { flex: 1; min-height: 0; display: grid; grid-template-columns: 278px 1fr; }
+    @media (max-width: 960px) { .shell { grid-template-columns: 220px 1fr; } }
+
+    .rail { background: var(--surface); border-right: 1px solid var(--border); overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .search-in { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 7px 10px; font-size: 12px; }
+    .search-in:focus { border-color: var(--ts); }
+    .group-title { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; margin: 6px 0 5px 2px; }
+    .nav-list { display: flex; flex-direction: column; gap: 5px; }
+    .nav-item {
+      background: var(--surface-2); border: 1px solid var(--border); border-left: 3px solid var(--ts);
+      border-radius: 8px; padding: 8px 10px; cursor: pointer; text-align: left; display: flex; flex-direction: column; gap: 2px;
+      transition: background 0.15s;
+    }
+    .nav-item:hover { background: var(--surface-hover); }
+    @media (prefers-reduced-motion: no-preference) {
+      .nav-item { transition: transform 0.1s, background 0.15s; }
+      .nav-item:hover { transform: translateX(2px); }
+    }
+    .nav-item.active { background: var(--surface-selected); outline: 2px solid rgba(59,130,246,0.75); }
+    .nav-item.cat-core { border-left-color: var(--ts); }
+    .nav-item.cat-gen { border-left-color: var(--gen); }
+    .nav-item.cat-adv { border-left-color: var(--adv); }
+    .nav-item.cat-rt { border-left-color: var(--rt); }
+    .nav-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .nav-name { font-weight: 700; font-size: 12px; color: var(--text); }
+    .nav-meta { font-size: 11px; color: var(--metaphor-text); }
+
+    .stage-area { overflow-y: auto; padding: 18px 22px 42px; background-image: radial-gradient(var(--dot-grid) 1px, transparent 1px); background-size: 22px 22px; }
+    .hero-head { margin-bottom: 14px; }
+    .badges { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 5px; }
+    .badge { font-family: var(--mono); font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px; }
+    .b-core { background: rgba(59,130,246,0.16); color: var(--b-core-text); border: 1px solid rgba(59,130,246,0.4); }
+    .b-gen { background: rgba(6,182,212,0.16); color: var(--b-gen-text); border: 1px solid rgba(6,182,212,0.4); }
+    .b-adv { background: rgba(168,85,247,0.16); color: var(--b-adv-text); border: 1px solid rgba(168,85,247,0.4); }
+    .b-rt { background: rgba(34,197,94,0.16); color: var(--b-rt-text); border: 1px solid rgba(34,197,94,0.4); }
+    .b-neutral { background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); }
+
+    h1.hero-title { margin: 0 0 4px; font-size: 22px; letter-spacing: -0.02em; }
+    .hero-metaphor { font-size: 13px; color: var(--metaphor-text); font-weight: 600; margin-bottom: 4px; }
+    .hero-desc { margin: 0; color: var(--text-soft); max-width: 80ch; line-height: 1.5; }
+
+    .lab-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; box-shadow: 0 16px 40px var(--card-shadow-color); margin-bottom: 16px; }
+    .lab-toolbar { background: var(--surface-2); border-bottom: 1px solid var(--border); padding: 10px 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .lab-label { font-family: var(--mono); font-size: 11px; color: var(--ts-text); font-weight: 700; margin-right: auto; }
+    .btn { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 7px; padding: 6px 11px; font-size: 12px; font-family: inherit; cursor: pointer; font-weight: 600; }
+    .btn:hover { background: var(--surface-hover); border-color: var(--border-hover); }
+    .btn.primary { background: #2563eb; border-color: #3b82f6; color: #fff; }
+    .btn.danger { background: rgba(239,68,68,0.16); border-color: #ef4444; color: var(--quiz-bad-text); }
+    .btn.toggle-on { background: rgba(34,197,94,0.16); border-color: #22c55e; color: var(--quiz-ok-text); }
+
+    .svg-wrap { color-scheme: dark; background: #080b12; padding: 12px; display: flex; flex-direction: column; align-items: center; }
+    svg.viz { width: 100%; max-width: 820px; height: 270px; display: block; overflow: visible; }
+    .narration-bar { color-scheme: dark; width: 100%; background: #0d121d; border-top: 1px solid var(--border); padding: 10px 14px; font-family: var(--mono); font-size: 12px; color: #a5f3fc; display: flex; align-items: center; gap: 10px; }
+    .pulse-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ts); flex-shrink: 0; box-shadow: 0 0 10px var(--ts); }
+
+    .details-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 14px; }
+    @media (max-width: 1120px) { .details-grid { grid-template-columns: 1fr; } }
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 13px 15px; }
+    .panel-title { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; margin: 0 0 10px; }
+
+    .code-lines { color-scheme: dark; background: #06080d; color: #e2e8f0; border: 1px solid var(--border); border-radius: 8px; padding: 8px 0; font-family: var(--mono); font-size: 12px; line-height: 1.65; overflow-x: auto; }
+    .code-line { padding: 0 12px; display: flex; gap: 10px; border-left: 3px solid transparent; transition: background 0.2s; white-space: pre; }
+    .code-line.active-line { background: rgba(59,130,246,0.18); border-left-color: var(--ts); color: #fff; }
+    .ln { color: #475569; user-select: none; width: 18px; text-align: right; flex-shrink: 0; }
+
+    .steps-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    .step-box { flex: 1; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px; font-size: 11.5px; line-height: 1.35; }
+    .step-box strong { display: block; font-size: 10px; color: var(--ts-text); font-family: var(--mono); margin-bottom: 3px; }
+    .gotcha-box { background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.3); border-radius: 8px; padding: 10px; font-size: 12px; color: var(--gotcha-text); line-height: 1.45; }
+
+    .quiz-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; max-width: 780px; margin-bottom: 14px; }
+    .quiz-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .quiz-opt { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 10px 12px; text-align: left; cursor: pointer; font-family: inherit; font-size: 12px; font-weight: 600; }
+    .quiz-opt:hover { border-color: var(--ts); }
+    .quiz-opt.right { background: rgba(34,197,94,0.18); border-color: var(--rt); color: var(--quiz-ok-text); }
+    .quiz-opt.wrong { background: rgba(239,68,68,0.18); border-color: var(--bad); color: var(--quiz-bad-text); }
+
+    .hidden { display: none !important; }
+    .svg-mono { font-family: var(--mono); fill: #94a3b8; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="home-link" href="./index.html" aria-label="Back to all visual models"><span aria-hidden="true">←</span> Home</a>
+    <div class="brand">
+      <div class="brand-badge" aria-hidden="true">TS</div>
+      <span>TypeScript Visual Type-System Lab</span>
+    </div>
+
+    <nav class="tabs" aria-label="Views">
+      <button type="button" id="tabLab" class="tab-btn active">1. Interactive Visual Lab</button>
+      <button type="button" id="tabCompiler" class="tab-btn">2. TS Compiler &amp; Type Erasure</button>
+      <button type="button" id="tabQuiz" class="tab-btn">3. Type-Mastery Quiz</button>
+    </nav>
+
+    <div id="progressPill" class="progress-pill">Explored: 1 / 10</div>
+    <button type="button" class="theme-toggle" id="themeToggle">
+      <span class="theme-opt-dark"><span aria-hidden="true">🌙</span><span>Dark</span><span class="visually-hidden"> theme</span></span>
+      <span class="theme-opt-light"><span aria-hidden="true">☀️</span><span>Light</span><span class="visually-hidden"> theme</span></span>
+    </button>
+  </header>
+
+  <div class="shell">
+    <aside class="rail">
+      <label class="visually-hidden" for="searchInput">Filter TypeScript topics</label>
+      <input id="searchInput" class="search-in" type="search" placeholder="Filter (e.g. Generic, infer, satisfies)..." />
+      <div id="curriculumList"></div>
+    </aside>
+
+    <main class="stage-area">
+      <!-- TAB 1 -->
+      <section id="labView">
+        <div class="hero-head">
+          <div id="heroBadges" class="badges"></div>
+          <h1 id="heroTitle" class="hero-title"></h1>
+          <div id="heroMetaphor" class="hero-metaphor"></div>
+          <p id="heroDesc" class="hero-desc"></p>
+        </div>
+        <div class="lab-card">
+          <div id="labToolbar" class="lab-toolbar"></div>
+          <div class="svg-wrap"><svg id="labSvg" class="viz" viewBox="0 0 800 265"></svg></div>
+          <div class="narration-bar"><span class="pulse-dot"></span><span id="narrationText">Ready.</span></div>
+        </div>
+        <div class="details-grid">
+          <div class="panel">
+            <h3 class="panel-title">Synchronized TypeScript Code</h3>
+            <div id="codeLines" class="code-lines"></div>
+          </div>
+          <div class="panel">
+            <h3 class="panel-title">Mental Model &amp; Common Pitfall</h3>
+            <div id="stepsRow" class="steps-row"></div>
+            <div id="gotchaBox" class="gotcha-box"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: COMPILER PIPELINE -->
+      <section id="compilerView" class="hidden">
+        <div class="hero-head">
+          <h1 class="hero-title">How TypeScript Compiles (And Why Types Disappear)</h1>
+          <p class="hero-desc">TypeScript checks types at build time, then erases them completely into clean JavaScript.</p>
+        </div>
+        <div class="lab-card">
+          <div class="lab-toolbar">
+            <span class="lab-label">STEP THROUGH tsc PIPELINE:</span>
+            <button type="button" class="btn primary" id="cpNext">Next Compiler Stage →</button>
+            <button type="button" class="btn" id="cpReset">↺ Reset</button>
+          </div>
+          <div class="svg-wrap"><svg id="compilerSvg" class="viz" viewBox="0 0 800 270"></svg></div>
+          <div class="narration-bar"><span class="pulse-dot"></span><span id="cpNarration">Stage 1: Raw .ts source code enters the compiler.</span></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: QUIZ -->
+      <section id="quizView" class="hidden">
+        <div class="hero-head">
+          <h1 class="hero-title">TypeScript Mastery Challenge</h1>
+          <p class="hero-desc">Score: <strong id="quizScore" style="color:var(--ts-text)">0 / 6</strong></p>
+        </div>
+        <div id="quizContainer"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const GROUPS = [
+      { id: "core", label: "1. Sets, Shapes & Narrowing" },
+      { id: "gen", label: "2. Generics, Keys & Mapped Types" },
+      { id: "adv", label: "3. Conditional, infer & Branded" },
+      { id: "rt", label: "4. Compiler & Runtime Boundary" }
+    ];
+
+    const UTILS = [
+      // 1. TYPES AS SETS
+      {
+        id: "types-as-sets",
+        group: "core",
+        pkg: "Core Mental Model",
+        name: "Types as Sets (never / unknown / any)",
+        metaphor: "🎯 Nested Venn Circles: Smallest Set (never) to Safe Universe (unknown)",
+        desc: "Every TypeScript type is simply a SET of allowed runtime values! `never` is the empty set; literals (`'red'`) are size-1 sets; `unknown` contains everything safely (forces narrowing); `any` disables the safety shield completely.",
+        steps: ["Assign smaller set → larger set", "unknown forces narrowing check", "any disables compiler shield"],
+        gotcha: "Prefer `unknown` over `any` for JSON/API payloads! `any` silently infects downstream code and hides runtime crashes.",
+        code: [
+          "let u: unknown = JSON.parse(raw);    // Safe top set!",
+          "// u.toUpperCase();                  // ❌ Error: must narrow!",
+          "if (typeof u === \"string\") {",
+          "  u.toUpperCase();                   // ✅ Narrowed to string!",
+          "}",
+          "let danger: any = raw; danger.foo(); // 💥 Shield OFF!"
+        ],
+        mount(toolbar, svg, narrate, highlight) {
+          let active = "unknown";
+          toolbar.innerHTML = `
+            <span class="lab-label">CLICK A TYPE SET:</span>
+            <button class="btn" data-s="never">never (∅)</button>
+            <button class="btn" data-s="lit">"ok" | "err"</button>
+            <button class="btn primary" data-s="unknown">unknown (Safe)</button>
+            <button class="btn danger" data-s="any">any (Shield Off)</button>
+          `;
+          const draw = () => {
+            svg.innerHTML = `
+              <rect x="40" y="18" width="720" height="225" rx="14" fill="${active === "any" ? "rgba(239,68,68,0.12)" : "#0d1322"}" stroke="${active === "any" ? "#ef4444" : active === "unknown" ? "#3b82f6" : "#334155"}" stroke-width="2.5"/>
+              <text x="60" y="44" class="svg-mono" font-size="12" fill="${active === "any" ? "#fca5a5" : "#93c5fd"}">${active === "any" ? "⚠️ any: TYPE CHECKER DISABLED (Escape Hatch)" : "unknown: ALL POSSIBLE JS VALUES (Must Narrow Before Use)"}</text>
+
+              <ellipse cx="320" cy="140" rx="190" ry="78" fill="rgba(6,182,212,0.1)" stroke="#06b6d4" stroke-width="2"/>
+              <text x="200" y="102" class="svg-mono" font-size="11" fill="#67e8f9">string</text>
+
+              <ellipse cx="345" cy="150" rx="105" ry="42" fill="${active === "lit" ? "rgba(59,130,246,0.28)" : "rgba(59,130,246,0.1)"}" stroke="#3b82f6" stroke-width="${active === "lit" ? 3 : 1.5}"/>
+              <text x="345" y="154" text-anchor="middle" class="svg-mono" font-size="11" fill="#fff">"ok" | "err"</text>
+
+              <circle cx="635" cy="140" r="46" fill="${active === "never" ? "rgba(168,85,247,0.3)" : "#111827"}" stroke="#a855f7" stroke-width="2"/>
+              <text x="635" y="137" text-anchor="middle" class="svg-mono" font-size="12" fill="#d8b4fe">never</text>
+              <text x="635" y="155" text-anchor="middle" class="svg-mono" font-size="10" fill="#94a3b8">∅ (0 values)</text>
+            `;
+          };
+          draw(); highlight([0,2,3]);
+          const msgs = {
+            never: "never = Empty Set (0 values). Used for functions that always throw, or impossible switch branches!",
+            lit: "'ok' | 'err' is a subset of `string`. Assignable TO `string`, NOT vice versa!",
+            unknown: "unknown holds ANY value safely — TS blocks `.toUpperCase()` until you narrow it with `typeof`!",
+            any: "any turns OFF type-checking completely — `.foo()` compiles even if `raw` is `null`!"
+          };
+          toolbar.querySelectorAll("[data-s]").forEach(b => b.onclick = () => {
+            active = b.dataset.s;
+            highlight(active === "any" ? [5] : active === "unknown" ? [0,1,2,3] : [3]);
+            draw(); narrate(msgs[active]);
+          });
+        }
+      },
+
+      // 2. STRUCTURAL TYPING
+      {
+        id: "structural-typing",
+        group: "core",
+        pkg: "Type Compatibility",
+        name: "Structural Typing (Duck Typing)",
+        metaphor: "🦆 'If It Has `.id` and `.name`, It Fits the User Slot!'",
+        desc: "Unlike Java/C# (nominal typing by class name), TypeScript checks *shape*: any object possessing all required properties satisfies the interface — EXCEPT fresh object literals which disallow extra typos.",
+        steps: ["Inspect required keys", "Check shape compatibility", "Fresh literals block extra typos"],
+        gotcha: "Passing a fresh `{ id: 1, name: 'A', typo: true }` directly errors (Excess Property Check), whereas assigning it to a variable first passes structurally!",
+        code: [
+          "interface User { id: number; name: string; }",
+          "const person = { id: 1, name: \"Ada\", role: \"admin\" };",
+          "greet(person);                       // ✅ Structural match!",
+          "// greet({ id: 1, name: \"Ada\", typo: 9 }); // ❌ Fresh literal error!"
+        ],
+        mount(toolbar, svg, narrate, highlight) {
+          let mode = "var";
+          toolbar.innerHTML = `
+            <span class="lab-label">SHAPE MATCHER</span>
+            <button class="btn toggle-on" data-m="var">Variable (Extra key OK)</button>
+            <button class="btn danger" data-m="fresh">Fresh Literal (Extra key!)</button>
+            <button class="btn danger" data-m="miss">Missing 'name' Key</button>
+          `;
+          const draw = () => {
+            const ok = mode === "var";
+            svg.innerHTML = `
+              <rect x="45" y="65" width="235" height="135" rx="10" fill="#111827" stroke="#3b82f6" stroke-width="2"/>
+              <text x="162" y="95" text-anchor="middle" class="svg-mono" font-size="12" fill="#93c5fd">Expected: User</text>
+              <text x="80" y="130" class="svg-mono" font-size="12" fill="#fff">• id: number</text>
+              <text x="80" y="156" class="svg-mono" font-size="12" fill="#fff">• name: string</text>
+
+              <text x="400" y="135" text-anchor="middle" font-size="30">${ok ? "✅" : "❌"}</text>
+
+              <rect x="500" y="55" width="255" height="155" rx="10" fill="#0d1322" stroke="${ok ? "#22c55e" : "#ef4444"}" stroke-width="2"/>
+              <text x="627" y="84" text-anchor="middle" class="svg-mono" font-size="12" fill="${ok ? "#86efac" : "#fca5a5"}">${mode === "var" ? "const person" : mode === "fresh" ? "Fresh { ... } Literal" : "Incomplete Object"}</text>
+              <text x="530" y="118" class="svg-mono" font-size="12" fill="#fff">• id: 1</text>
+              <text x="530" y="144" class="svg-mono" font-size="12" fill="${mode === "miss" ? "#ef4444" : "#fff"}">${mode === "miss" ? "✕ name: MISSING!" : "• name: \"Ada\""}</text>
+              ${mode !== "miss" ? `<text x="530" y="172" class="svg-mono" font-size="11" fill="${mode === "fresh" ? "#ef4444" : "#94a3b8"}">${mode === "fresh" ? "✕ typo: 9 (Excess property!)" : "• role: \"admin\" (Ignored OK)"}</text>` : ""}
+            `;
+          };
+          draw(); highlight([1,2]);
+          toolbar.querySelectorAll("[data-m]").forEach(b => b.onclick = () => {
+            mode = b.dataset.m;
+            highlight(mode === "var" ? [1,2] : [3]);
+            draw();
+            narrate(mode === "var" ? "Structurally valid! Has `id` & `name`, extra `role` on variable is allowed." : mode === "fresh" ? "Fresh literal excess-property check caught `typo: 9` as likely bug!" : "Missing required `name: string` → compile error!");
+          });
+        }
+      },
+
+      // 3. NARROWING & DISCRIMINATED UNIONS
+      {
+        id: "narrowing-unions",
+        group: "core",
+        pkg: "Control Flow Analysis",
+        name: "Discriminated Unions & Narrowing",
+        metaphor: "🛂 Airport Security Funnel Eliminating Possibilities Step-by-Step",
+        desc: "Give every union member a literal tag (`kind: 'ok' | 'err' | 'loading'`). Inside `switch(res.kind)`, TS narrows the exact payload type and uses `never` to catch forgotten cases!",
+        steps: ["Tag each variant with `kind`", "switch/if filters remaining set", "`never` catches missed cases"],
+        gotcha: "Don't store `{ loading?: boolean; error?: string; data?: T }`—model them as a discriminated union so impossible states can't compile!",
+        code: [
+          "type Res = { kind: \"ok\"; data: string } | { kind: \"err\"; msg: string };",
+          "function handle(r: Res) {",
+          "  if (r.kind === \"ok\") return r.data; // Narrowed → { kind:'ok', data }",
+          "  // Here TS knows r MUST be { kind:'err', msg }!",
+          "  return r.msg;",
+          "}"
+        ],
+        mount(toolbar, svg, narrate, highlight) {
+          let step = 0;
+          toolbar.innerHTML = `
+            <span class="lab-label">CONTROL-FLOW NARROWING</span>
+            <button class="btn primary" id="nr-next">Step Funnel →</button>
+            <button class="btn" id="nr-rst">Reset</button>
+          `;
+          const draw = () => {
+            svg.innerHTML = `
+              <rect x="40" y="25" width="720" height="58" rx="10" fill="#111827" stroke="${step === 0 ? "#3b82f6" : "#334155"}" stroke-width="2"/>
+              <text x="400" y="59" text-anchor="middle" class="svg-mono" font-size="12" fill="#fff">Input Union: { kind: "ok", data } | { kind: "err", msg }</text>
+
+              <polygon points="360,92 440,92 415,126 385,126" fill="#1e293b" stroke="#06b6d4"/>
+              <text x="530" y="114" class="svg-mono" font-size="11" fill="#67e8f9">Gate: if (r.kind === "ok")</text>
+
+              <rect x="40" y="142" width="335" height="90" rx="10" fill="${step === 1 ? "rgba(34,197,94,0.18)" : "#0d1322"}" stroke="${step === 1 ? "#22c55e" : "#334155"}" stroke-width="2"/>
+              <text x="207" y="176" text-anchor="middle" class="svg-mono" font-size="12" fill="#86efac">TRUE BRANCH → r.data unlocked!</text>
+              <text x="207" y="200" text-anchor="middle" class="svg-mono" font-size="10" fill="#cbd5e1">r.msg does NOT exist here</text>
+
+              <rect x="425" y="142" width="335" height="90" rx="10" fill="${step === 2 ? "rgba(245,158,11,0.18)" : "#0d1322"}" stroke="${step === 2 ? "#f59e0b" : "#334155"}" stroke-width="2"/>
+              <text x="592" y="176" text-anchor="middle" class="svg-mono" font-size="12" fill="#fde047">FALLTHROUGH → r.msg unlocked!</text>
+              <text x="592" y="200" text-anchor="middle" class="svg-mono" font-size="10" fill="#cbd5e1">"ok" eliminated by control flow!</text>
+            `;
+          };
+          draw(); highlight([0, 1]);
+          toolbar.querySelector("#nr-next").onclick = () => {
+            step = (step + 1) % 3;
+            highlight(step === 0 ? [0,1] : step === 1 ? [2] : [3,4]);
+            draw();
+            narrate(step === 0 ? "Before checking `r.kind`, ONLY `r.kind` is safe to access." : step === 1 ? "Inside `if (r.kind === 'ok')`, TS narrowed `r` exclusively to the success branch!" : "Because `ok` returned early, TS proved the remaining code ONLY ever sees `{ kind: 'err', msg }`!");
+          };
+          toolbar.querySelector("#nr-rst").onclick = () => { step = 0; highlight([0,1]); draw(); };
+        }
+      },
+
+      // 4. GENERICS
+      {
+        id: "generics",
+        group: "gen",
+        pkg: "Type Parameters",
+        name: "Generics (<T>) & extends Constraints",
+        metaphor: "🏭 Transparent Gift Box: Keeps the Exact Shape of Whatever You Put Inside",
+        desc: "Generics are type variables! Instead of erasing your type into `any`, `<T>` captures the caller's type (e.g., `User` or `number`) and carries it cleanly through to the return value.",
+        steps: ["Caller passes argument", "TS infers <T> automatically", "Return type preserves <T>"],
+        gotcha: "Don't add `<T>` if `T` only appears once in your function signature—if it doesn't link two types together, you don't need a generic!",
+        code: [
+          "function wrap<T extends { id: number }>(item: T) {",
+          "  return { data: item, timestamp: Date.now() };",
+          "}",
+          "const out = wrap({ id: 7, name: \"Sam\" });",
+          "// out.data.name is strictly `string` (NOT `any`)!"
+        ],
+        mount(toolbar, svg, narrate, highlight) {
+          let input = "user";
+          toolbar.innerHTML = `
+            <span class="lab-label">FEED INTO &lt;T&gt; MACHINE:</span>
+            <button class="btn primary" data-i="user">Pass { id: 7, name: "Sam" }</button>
+            <button class="btn" data-i="num">Pass { id: 9, price: 49 }</button>
+            <button class="btn danger" data-i="bad">Pass "hello" (Violates extends!)</button>
+          `;
+          const draw = () => {
+            const bad = input === "bad";
+            const tStr = input === "user" ? "{ id: number; name: string }" : input === "num" ? "{ id: number; price: number }" : "string ✕";
+            svg.innerHTML = `
+              <rect x="35" y="80" width="210" height="95" rx="10" fill="#111827" stroke="${bad ? "#ef4444" : "#06b6d4"}" stroke-width="2"/>
+              <text x="140" y="114" text-anchor="middle" class="svg-mono" font-size="11" fill="#67e8f9">INPUT ARGUMENT</text>
+              <text x="140" y="144" text-anchor="middle" class="svg-mono" font-size="10.5" fill="#fff">${tStr}</text>
+
+              <line x1="245" y1="128" x2="305" y2="128" stroke="#475569" stroke-width="2.5"/>
+
+              <rect x="305" y="65" width="190" height="125" rx="12" fill="#0d1322" stroke="${bad ? "#ef4444" : "#3b82f6"}" stroke-width="2.5"/>
+              <text x="400" y="102" text-anchor="middle" class="svg-mono" font-size="12" fill="#93c5fd">wrap&lt;T&gt;</text>
+              <text x="400" y="132" text-anchor="middle" class="svg-mono" font-size="10" fill="#cbd5e1">extends { id: number }</text>
+              <text x="400" y="160" text-anchor="middle" class="svg-mono" font-size="11" fill="${bad ? "#fca5a5" : "#86efac"}">${bad ? "❌ REJECTED!" : "Inferred T ✓"}</text>
+
+              <line x1="495" y1="128" x2="555" y2="128" stroke="#475569" stroke-width="2.5"/>
+
+              <rect x="555" y="80" width="210" height="95" rx="10" fill="#111827" stroke="${bad ? "#ef4444" : "#22c55e"}" stroke-width="2"/>
+              <text x="660" y="114" text-anchor="middle" class="svg-mono" font-size="11" fill="#86efac">RETURNED: { data: T }</text>
+              <text x="660" y="144" text-anchor="middle" class="svg-mono" font-size="10.5" fill="#fff">${bad ? "Compile Error!" : input === "user" ? "out.data.name: string" : "out.data.price: number"}</text>
+            `;
+          };
+          draw(); highlight([0,3,4]);
+          toolbar.querySelectorAll("[data-i]").forEach(b => b.onclick = () => {
+            input = b.dataset.i;
+            highlight(input === "bad" ? [0] : [3,4]);
+            draw();
+            narrate(input === "bad" ? "Constraint failed! `string` has no `{ id: number }`, so wrap<T> caught the bug immediately." : "TS inferred T automatically and preserved exact autocomplete on out.data!");
+          });
+        }
+      },
+
+      // 5. KEYOF & INDEXED ACCESS
+      {
+        id: "keyof-lookup",
+        group: "gen",
+        pkg: "Type-Level Lookup",
+        name: "keyof & Indexed Access (T[K])",
+        metaphor: "🔑 Type-Safe Object Dictionary Lookup",
+        desc: "`keyof T` extracts a union of all property names (`'id' | 'name' | 'admin'`). Combining it with `<K extends keyof T>` lets `getProp(obj, key)` return the exact property type `T[K]`!",
+        steps: ["Extract keyof User union", "Constrain K extends keyof T", "Return exact T[K] type"],
+        gotcha: "`Object.keys(user)` returns `string[]` in JS (not `(keyof User)[]`) because objects can hold extra properties structurally at runtime!",
+        code: [
+          "interface User { id: number; name: string; admin: boolean; }",
+          "function get<T, K extends keyof T>(obj: T, key: K): T[K] {",
+          "  return obj[key];",
+          "}",
+          "const n = get(user, \"name\");         // Inferred: string!"
+        ],
+        mount(toolbar, svg, narrate, highlight) {
+          let key = "name";
+          const types = { id: "number", name: "string", admin: "boolean" };
+          toolbar.innerHTML = `
+            <span class="lab-label">PICK K FROM keyof User:</span>
+            <button class="btn" data-k="id">"id"</button>
+            <button class="btn primary" data-k="name">"name"</button>
+            <button class="btn" data-k="admin">"admin"</button>
+          `;
+          const draw = () => {
+            svg.innerHTML = `
+              <rect x="60" y="45" width="320" height="175" rx="12" fill="#111827" stroke="#3b82f6" stroke-width="2"/>
+              <text x="220" y="75" text-anchor="middle" class="svg-mono" font-size="12" fill="#93c5fd">interface User</text>
+              ${["id", "name", "admin"].map((k, i) => `
+                <rect x="85" y="${92 + i * 38}" width="270" height="30" rx="6" fill="${k === key ? "rgba(6,182,212,0.22)" : "#090b10"}" stroke="${k === key ? "#06b6d4" : "#252b3b"}"/>
+                <text x="105" y="${111 + i * 38}" class="svg-mono" font-size="12" fill="#fff">${k}: ${types[k]}</text>
+              `).join("")}
+
+              <line x1="380" y1="132" x2="490" y2="132" stroke="#06b6d4" stroke-width="2.5"/>
+
+              <rect x="490" y="75" width="250" height="115" rx="12" fill="#0d1322" stroke="#22c55e" stroke-width="2"/>
+              <text x="615" y="112" text-anchor="middle" class="svg-mono" font-size="12" fill="#94a3b8">User["${key}"]</text>
+              <text x="615" y="154" text-anchor="middle" class="svg-mono" font-size="24" font-weight="800" fill="#86efac">${types[key]}</text>
+            `;
+          };
+          draw(); highlight([1,4]);
+          toolbar.querySelectorAll("[data-k]").forEach(b => b.onclick = () => {
+            key = b.dataset.k; draw(); highlight([1,4]);
+            narrate(`Indexed Access User["${key}"] resolved directly to \`${types[key]}\`!`);
+          });
+        }
+      },
+
+      // 6. MAPPED & UTILITY TYPES
+      {
+        id: "mapped-utilities",
+        group: "gen",
+        pkg: "Built-in Utilities",
+        name: "Mapped Types (Partial / Pick / Omit)",
+        metaphor: "🖨️ Blueprint Stencil That Transforms All Fields in One Loop",
+        desc: "Mapped types iterate `[K in keyof T]` like a type-level `.map()` loop! Built-in helpers like `Partial<T>`, `Pick<T, K>`, `Omit<T, K>`, and `Readonly<T>` save you from duplicating interfaces.",
+        steps: ["Loop [K in keyof T]", "Add ? / readonly or filter K", "Emit transformed type"],
+        gotcha: "For union types (`'a' | 'b'`), use `Exclude<U, 'a'>`—`Omit` is for object keys, `Exclude` is for unions!",
+        code: [
+          "interface User { id: number; name: string; pass: string; }",
+          "type DraftUser  = Partial<User>;     // All fields optional ?",
+          "type PublicUser = Omit<User, \"pass\">;// Slices off 'pass'",
+          "type UserPatch  = Pick<User, \"name\">;// Keeps only 'name'"
+        ],
+        mount(toolbar, svg, narrate, highlight) {
+          let util = "omit";
+          toolbar.innerHTML = `
+            <span class="lab-label">TRANSFORM User:</span>
+            <button class="btn" data-u="partial">Partial&lt;User&gt;</button>
+            <button class="btn primary" data-u="omit">Omit&lt;User, "pass"&gt;</button>
+            <button class="btn" data-u="pick">Pick&lt;User, "name"&gt;</button>
+          `;
+          const draw = () => {
+            const out = util === "partial"
+              ? ["id?: number", "name?: string", "pass?: string"]
+              : util === "omit"
+              ? ["id: number", "name: string"]
+              : ["name: string"];
+            svg.innerHTML = `
+              <rect x="45" y="45" width="230" height="175" rx="10" fill="#111827" stroke="#3b82f6" stroke-width="2"/>
+              <text x="160" y="75" text-anchor="middle" class="svg-mono" font-size="12" fill="#93c5fd">Source: User</text>
+              <text x="75" y="112" class="svg-mono" font-size="12" fill="#fff">• id: number</text>
+              <text x="75" y="142" class="svg-mono" font-size="12" fill="#fff">• name: string</text>
+              <text x="75" y="172" class="svg-mono" font-size="12" fill="${util === "omit" ? "#ef4444" : "#fff"}">• pass: string</text>
+
+              <text x="395" y="135" text-anchor="middle" class="svg-mono" font-size="12" fill="#67e8f9">──[${util.toUpperCase()}]──▶</text>
+
+              <rect x="515" y="45" width="240" height="175" rx="10" fill="#0d1322" stroke="#22c55e" stroke-width="2"/>
+              <text x="635" y="75" text-anchor="middle" class="svg-mono" font-size="12" fill="#86efac">Result Type</text>
+              ${out.map((f, i) => `<text x="545" y="${115 + i * 32}" class="svg-mono" font-size="12" fill="#fff">• ${f}</text>`).join("")}
+            `;
+          };
+          draw(); highlight([2]);
+          toolbar.querySelectorAll("[data-u]").forEach(b => b.onclick = () => {
+            util = b.dataset.u;
+            highlight(util === "partial" ? [1] : util === "omit" ? [2] : [3]);
+            draw();
+            narrate(util === "partial" ? "Partial<T> loops over every key and adds `?` optionality!" : util === "omit" ? "Omit<User, 'pass'> safely stripped sensitive `pass` field!" : "Pick<User, 'name'> extracted just the single property!");
+          });
+        }
+      },
+
+      // 7. CONDITIONAL TYPES & INFER
+      {
+        id: "conditional-infer",
+        group: "adv",
+        pkg: "Type-Level Programming",
+        name: "Conditional Types & infer",
+        metaphor: "🦀 Pattern-Matching Claw That Unwraps Inner Types",
+        desc: "`T extends U ? X : Y` acts like a ternary `if` at the type level. Adding `infer R` inside the check lets TypeScript extract an inner type—that's how `ReturnType<T>` and `Awaited<T>` work!",
+        steps: ["Test T against pattern", "infer R captures inner type", "Return R or fallback never"],
+        gotcha: "Conditional types *distribute* over unions (`(A | B) extends ...`). Wrap in `[T] extends [U]` if you want to test the union as a whole!",
+        code: [
+          "type UnwrapPromise<T> =",
+          "  T extends Promise<infer R> ? R : T;",
+          "type A = UnwrapPromise<Promise<User>>; // → User!",
+          "type B = UnwrapPromise<number>;        // → number!"
+        ],
+        mount(toolbar, svg, narrate, highlight) {
+          let inp = "prom";
+          toolbar.innerHTML = `
+            <span class="lab-label">TEST T IN CONDITION:</span>
+            <button class="btn primary" data-p="prom">T = Promise&lt;User&gt;</button>
+            <button class="btn" data-p="raw">T = number</button>
+          `;
+          const draw = () => {
+            const match = inp === "prom";
+            svg.innerHTML = `
+              <rect x="40" y="75" width="195" height="105" rx="10" fill="#111827" stroke="#a855f7" stroke-width="2"/>
+              <text x="137" y="112" text-anchor="middle" class="svg-mono" font-size="11" fill="#d8b4fe">INPUT T</text>
+              <text x="137" y="145" text-anchor="middle" class="svg-mono" font-size="12" fill="#fff">${match ? "Promise<User>" : "number"}</text>
+
+              <rect x="285" y="55" width="235" height="145" rx="12" fill="#0d1322" stroke="${match ? "#22c55e" : "#f59e0b"}" stroke-width="2"/>
+              <text x="402" y="92" text-anchor="middle" class="svg-mono" font-size="11" fill="#94a3b8">extends Promise&lt;infer R&gt; ?</text>
+              <text x="402" y="132" text-anchor="middle" class="svg-mono" font-size="13" fill="${match ? "#86efac" : "#fde047"}">${match ? "MATCH! Captured R = User" : "NO MATCH → Else branch"}</text>
+
+              <rect x="570" y="75" width="190" height="105" rx="10" fill="#111827" stroke="${match ? "#22c55e" : "#3b82f6"}" stroke-width="2"/>
+              <text x="665" y="112" text-anchor="middle" class="svg-mono" font-size="11" fill="#94a3b8">UNWRAPPED OUTPUT</text>
+              <text x="665" y="146" text-anchor="middle" class="svg-mono" font-size="18" font-weight="800" fill="#fff">${match ? "User" : "number"}</text>
+            `;
+          };
+          draw(); highlight([1, 2]);
+          toolbar.querySelectorAll("[data-p]").forEach(b => b.onclick = () => {
+            inp = b.dataset.p; highlight(inp === "prom" ? [1,2] : [1,3]); draw();
+            narrate(inp === "prom" ? "`infer R` reached inside Promise<User> and extracted `User`!" : "`number` didn't match `Promise<...>`, so it fell through to `: T` (`number`).");
+          });
+        }
+      },
+
+      // 8. TEMPLATE LITERALS & BRANDED TYPES
+      {
+        id: "template-branded",
+        group: "adv",
+        pkg: "String DSL & Domain Safety",
+        name: "Template Literals & Branded IDs",
+        metaphor: "🏷️ Tamper-Proof Wristbands So UserId Can't Be Passed as OrderId",
+        desc: "Template literal types generate union strings (`'onClick' | 'onHover'`). Branded types tag plain strings with a compile-time marker so you can't accidentally swap `UserId` and `OrderId`!",
+        steps: ["Combine string unions", "Tag primitive with phantom brand", "Zero extra bytes at runtime"],
+        gotcha: "Both `UserId` and `OrderId` are just plain strings at runtime—use a small `toUserId(s)` parser at your API boundary.",
+        code: [
+          "type Ev = `on${Capitalize<\"click\" | \"hover\">}`; // \"onClick\" | \"onHover\"",
+          "type UserId  = string & { readonly __brand: \"User\" };",
+          "type OrderId = string & { readonly __brand: \"Order\" };",
+          "function ship(id: OrderId) { /* ... */ }",
+          "// ship(userId); // ❌ Caught at compile time!"
+        ],
+        mount(toolbar, svg, narrate, highlight) {
+          let arg = "order";
+          toolbar.innerHTML = `
+            <span class="lab-label">CALL ship(id):</span>
+            <button class="btn toggle-on" data-b="order">Pass OrderId ("ord_9")</button>
+            <button class="btn danger" data-b="user">Pass UserId ("usr_1")</button>
+          `;
+          const draw = () => {
+            const ok = arg === "order";
+            svg.innerHTML = `
+              <rect x="60" y="75" width="230" height="105" rx="10" fill="#111827" stroke="${ok ? "#22c55e" : "#a855f7"}" stroke-width="2"/>
+              <text x="175" y="112" text-anchor="middle" class="svg-mono" font-size="12" fill="#fff">${ok ? 'OrderId ("ord_9")' : 'UserId ("usr_1")'}</text>
+              <text x="175" y="142" text-anchor="middle" class="svg-mono" font-size="10" fill="${ok ? "#86efac" : "#d8b4fe"}">__brand: "${ok ? "Order" : "User"}"</text>
+
+              <text x="395" y="132" text-anchor="middle" font-size="28">${ok ? "✅" : "❌"}</text>
+
+              <rect x="495" y="75" width="245" height="105" rx="10" fill="#0d1322" stroke="${ok ? "#22c55e" : "#ef4444"}" stroke-width="2"/>
+              <text x="617" y="112" text-anchor="middle" class="svg-mono" font-size="12" fill="#fff">ship(id: OrderId)</text>
+              <text x="617" y="145" text-anchor="middle" class="svg-mono" font-size="10" fill="${ok ? "#86efac" : "#fca5a5"}">${ok ? "Brand matches! Safe." : "ERROR: UserId ≠ OrderId!"}</text>
+            `;
+          };
+          draw(); highlight([1,2,3]);
+          toolbar.querySelectorAll("[data-b]").forEach(b => b.onclick = () => {
+            arg = b.dataset.b; highlight(arg === "order" ? [3] : [4]); draw();
+            narrate(arg === "order" ? "OrderId brand matched! Zero runtime cost (phantom brand is erased in JS)." : "Caught subtle ID-swap bug at compile time even though both are strings!");
+          });
+        }
+      },
+
+      // 9. SATISFIES VS AS & TYPE ERASURE
+      {
+        id: "satisfies-vs-as",
+        group: "rt",
+        pkg: "TS 4.9+ / 5.x • Best Practice",
+        name: "satisfies vs as (And Type Erasure)",
+        metaphor: "🔍 Inspector Checking Your Passport WITHOUT Blurring Your Photo",
+        desc: "`as Type` FORCES the compiler to trust a lie. `: Type` widens away exact literal info. `satisfies Type` validates the shape AND preserves exact autocomplete like `.r` / `.toUpperCase()`!",
+        steps: ["satisfies validates shape", "Keeps narrow literal type", "Types erase at runtime"],
+        gotcha: "`data as User` does ZERO runtime validation! To validate untrusted network JSON at runtime, use a schema guard like Zod (`UserSchema.parse(data)`).",
+        code: [
+          "type Color = string | [number, number, number];",
+          "// ❌ `as` hides typo!  const c = { r: 999 } as Color;",
+          "// ⚠️ `: Color` forgets whether it's string or tuple!",
+          "const c = [255, 0, 128] satisfies Color;",
+          "c[0].toFixed();                      // ✅ Still knows it's a tuple!"
+        ],
+        mount(toolbar, svg, narrate, highlight) {
+          let mode = "sat";
+          toolbar.innerHTML = `
+            <span class="lab-label">CHOOSE ANNOTATION:</span>
+            <button class="btn toggle-on" data-m="sat">satisfies Color</button>
+            <button class="btn" data-m="ann">: Color (Annotation)</button>
+            <button class="btn danger" data-m="as">as Color (Unsafe Cast)</button>
+          `;
+          const draw = () => {
+            svg.innerHTML = `
+              <rect x="45" y="45" width="710" height="175" rx="12" fill="#0d1322" stroke="${mode === "sat" ? "#22c55e" : mode === "ann" ? "#f59e0b" : "#ef4444"}" stroke-width="2.5"/>
+              <text x="400" y="88" text-anchor="middle" class="svg-mono" font-size="14" fill="#fff">
+                ${mode === "sat" ? "✅ validates shape + keeps exact tuple [255, 0, 128]" : mode === "ann" ? "⚠️ validates shape, BUT widens type to `string | [n,n,n]`" : "💥 FORCES compiler to shut up! Accepts `{ bogus: true } as Color`!"}
+              </text>
+              <text x="400" y="135" text-anchor="middle" class="svg-mono" font-size="12" fill="${mode === "sat" ? "#86efac" : mode === "ann" ? "#fde047" : "#fca5a5"}">
+                ${mode === "sat" ? "c[0].toFixed() works with 0 errors!" : mode === "ann" ? "c[0].toFixed() FAILS — TS forgot if c is a string!" : "Runtime crash waiting to happen!"}
+              </text>
+              <text x="400" y="185" text-anchor="middle" class="svg-mono" font-size="11" fill="#64748b">Compiled JS output: const c = [255, 0, 128]; (All TS syntax erased!)</text>
+            `;
+          };
+          draw(); highlight([3,4]);
+          toolbar.querySelectorAll("[data-m]").forEach(b => b.onclick = () => {
+            mode = b.dataset.m; highlight(mode === "sat" ? [3,4] : mode === "ann" ? [2] : [1]); draw();
+            narrate(mode === "sat" ? "satisfies gives you the best of both worlds: validation + exact literal inference!" : mode === "ann" ? "Plain `: Color` widened the variable and forgot it was a tuple." : "Avoid `as` — it silences errors without checking anything at runtime!");
+          });
+        }
+      },
+
+      // 10. VARIANCE (IN / OUT)
+      {
+        id: "variance-readonly",
+        group: "rt",
+        pkg: "TS 4.7+ • Type Safety",
+        name: "Variance (out / in) & readonly Arrays",
+        metaphor: "🐶 Why a Cage of Dogs Isn't Safe as a Mutable Cage of Animals",
+        desc: "Reading from `readonly Dog[]` as `readonly Animal[]` is safe (**covariant `out`**). Writing a `Cat` into a mutable `Dog[]` treated as `Animal[]` would corrupt it! Using `readonly` unlocks safe covariance.",
+        steps: ["Read-only (out) is covariant", "Write-only (in) is contravariant", "Mutable is invariant for safety"],
+        gotcha: "Mark function array parameters `readonly T[]` whenever your function only reads them—callers can pass both mutable and `as const` arrays!",
+        code: [
+          "interface Box<out T> { get(): T; }   // Covariant (Producer)",
+          "interface Sink<in T> { put(v: T): void; } // Contravariant (Consumer)",
+          "function logAnimals(list: readonly Animal[]) { /* safe! */ }",
+          "const dogs: readonly Dog[] = [new Dog()];",
+          "logAnimals(dogs);                    // ✅ Safe because readonly!"
+        ],
+        mount(toolbar, svg, narrate, highlight) {
+          let ro = true;
+          toolbar.innerHTML = `
+            <span class="lab-label">PASS Dog[] TO Animal[]:</span>
+            <button class="btn toggle-on" id="vr-ro">readonly Animal[] (Safe Read)</button>
+            <button class="btn danger" id="vr-mut">Mutable Animal[] (Cat Trap!)</button>
+          `;
+          const draw = () => {
+            svg.innerHTML = `
+              <rect x="65" y="70" width="240" height="115" rx="10" fill="#111827" stroke="#3b82f6" stroke-width="2"/>
+              <text x="185" y="108" text-anchor="middle" class="svg-mono" font-size="12" fill="#fff">dogs: Dog[]</text>
+              <text x="185" y="138" text-anchor="middle" class="svg-mono" font-size="12" fill="#93c5fd">[🐶, 🐶]</text>
+
+              <text x="400" y="132" text-anchor="middle" font-size="26">${ro ? "✅" : "⚠️"}</text>
+
+              <rect x="495" y="70" width="245" height="115" rx="10" fill="#0d1322" stroke="${ro ? "#22c55e" : "#ef4444"}" stroke-width="2"/>
+              <text x="617" y="108" text-anchor="middle" class="svg-mono" font-size="12" fill="#fff">${ro ? "readonly Animal[]" : "Mutable Animal[]"}</text>
+              <text x="617" y="138" text-anchor="middle" class="svg-mono" font-size="11" fill="${ro ? "#86efac" : "#fca5a5"}">${ro ? "Only reads .name → Safe!" : "list.push(🐱) corrupts Dog[]!"}</text>
+            `;
+          };
+          draw(); highlight([2,4]);
+          toolbar.querySelector("#vr-ro").onclick = () => { ro = true; highlight([2,4]); draw(); narrate("Covariant `out`: Because `readonly` blocks `.push()`, Dog[] is 100% safe as readonly Animal[]!"); };
+          toolbar.querySelector("#vr-mut").onclick = () => { ro = false; highlight([1]); draw(); narrate("If mutable Dog[] were used as Animal[], someone could `.push(new Cat())` into your array of dogs!"); };
+        }
+      }
+    ];
+
+    let selectedId = "types-as-sets", explored = new Set([selectedId]), cleanupFn = null;
+    const searchInput = document.getElementById("searchInput");
+
+    function renderList() {
+      const q = searchInput.value.trim().toLowerCase();
+      const wrap = document.getElementById("curriculumList"); wrap.replaceChildren();
+      GROUPS.forEach(g => {
+        const items = UTILS.filter(u => u.group === g.id && (!q || u.name.toLowerCase().includes(q) || u.metaphor.toLowerCase().includes(q)));
+        if (!items.length) return;
+        const gt = document.createElement("div"); gt.className = "group-title"; gt.textContent = g.label; wrap.appendChild(gt);
+        const list = document.createElement("div"); list.className = "nav-list";
+        items.forEach(u => {
+          const btn = document.createElement("button");
+          btn.className = `nav-item cat-${u.group} ${u.id === selectedId ? "active" : ""}`;
+          btn.innerHTML = `<div class="nav-top"><span class="nav-name">${u.name}</span><span>${explored.has(u.id) ? "✓" : ""}</span></div><div class="nav-meta">${u.metaphor}</div>`;
+          btn.onclick = () => selectUtil(u.id);
+          list.appendChild(btn);
+        });
+        wrap.appendChild(list);
+      });
+      document.getElementById("progressPill").textContent = `Explored: ${explored.size} / ${UTILS.length}`;
+    }
+
+    function selectUtil(id) {
+      selectedId = id; explored.add(id);
+      const u = UTILS.find(x => x.id === id); if (!u) return;
+      if (cleanupFn) { cleanupFn(); cleanupFn = null; }
+
+      document.getElementById("heroBadges").innerHTML = `<span class="badge b-${u.group}">${u.pkg}</span><span class="badge b-neutral">${GROUPS.find(g => g.id === u.group).label}</span>`;
+      document.getElementById("heroTitle").textContent = u.name;
+      document.getElementById("heroMetaphor").textContent = u.metaphor;
+      document.getElementById("heroDesc").textContent = u.desc;
+      document.getElementById("stepsRow").innerHTML = u.steps.map((s, i) => `<div class="step-box"><strong>STEP ${i+1}</strong>${s}</div>`).join("");
+      document.getElementById("gotchaBox").innerHTML = `<strong>Pitfall:</strong> ${u.gotcha}`;
+
+      const codeWrap = document.getElementById("codeLines");
+      codeWrap.innerHTML = u.code.map((l, i) => `<div class="code-line" data-ln="${i}"><span class="ln">${i+1}</span><span>${l.replace(/</g, "&lt;")}</span></div>`).join("");
+      const highlight = (lines) => codeWrap.querySelectorAll(".code-line").forEach(el => el.classList.toggle("active-line", lines.includes(Number(el.dataset.ln))));
+      const narrate = (msg) => { document.getElementById("narrationText").textContent = msg; };
+
+      cleanupFn = u.mount(document.getElementById("labToolbar"), document.getElementById("labSvg"), narrate, highlight) || null;
+      renderList();
+    }
+
+    // TAB 2: COMPILER STAGES
+    const CP_STAGES = [
+      { title: "1. Source (.ts)", code: "function add(a: number, b: number): number { return a + b; }", msg: "Source .ts file contains both JS logic and TS type annotations." },
+      { title: "2. Parser → AST", code: "FunctionDecl(add, params: [a: number, b: number])", msg: "Scanner & Parser turn source text into an Abstract Syntax Tree (AST)." },
+      { title: "3. Type Checker", code: "Checking add(1, '2') → ❌ Error TS2345!", msg: "Type Checker walks the AST to catch mismatches BEFORE your code ever runs!" },
+      { title: "4. Type Erasure (.js)", code: "function add(a, b) { return a + b; }", msg: "All `: number` & `interface` types are ERASED — emitting clean, zero-overhead JS!" }
+    ];
+    let cpIdx = 0;
+    function drawCompiler() {
+      const svg = document.getElementById("compilerSvg");
+      const cur = CP_STAGES[cpIdx];
+      svg.innerHTML = `
+        ${CP_STAGES.map((s, i) => `
+          <rect x="${25 + i * 195}" y="35" width="170" height="62" rx="10" fill="${i === cpIdx ? "#1d4ed8" : "#111827"}" stroke="${i === cpIdx ? "#60a5fa" : "#334155"}" stroke-width="${i === cpIdx ? 3 : 1.5}"/>
+          <text x="${110 + i * 195}" y="71" text-anchor="middle" class="svg-mono" font-size="11.5" fill="#fff">${s.title}</text>
+        `).join("")}
+        <rect x="45" y="135" width="710" height="92" rx="12" fill="#0d1322" stroke="#3b82f6" stroke-width="2"/>
+        <text x="400" y="162" text-anchor="middle" class="svg-mono" font-size="11" fill="#93c5fd">ARTIFACT AT THIS STAGE:</text>
+        <text x="400" y="196" text-anchor="middle" class="svg-mono" font-size="13.5" fill="#fff">${cur.code}</text>
+      `;
+      document.getElementById("cpNarration").textContent = cur.msg;
+    }
+    document.getElementById("cpNext").onclick = () => { cpIdx = (cpIdx + 1) % 4; drawCompiler(); };
+    document.getElementById("cpReset").onclick = () => { cpIdx = 0; drawCompiler(); };
+
+    // TAB 3: QUIZ
+    const QUIZZES = [
+      { q: "1. You parse external JSON (`JSON.parse(raw)`) and want TypeScript to force validation before use.", opts: ["any", "unknown", "never", "object"], ans: 1, why: "`unknown` accepts any value safely while forcing narrowing/validation before accessing properties." },
+      { q: "2. You want to validate a config object matches `Theme` while keeping exact literal autocomplete (`palette.red`).", opts: ["as Theme", ": Theme", "satisfies Theme", "Partial<Theme>"], ans: 2, why: "`satisfies Theme` checks the contract without widening away the exact literal properties." },
+      { q: "3. Which pattern prevents `{ loading: true, error: '500' }` impossible states?", opts: ["Optional booleans", "Discriminated Union ({ kind: 'loading' } | { kind: 'err' })", "any", "Enum with numeric values"], ans: 1, why: "A literal `kind` tag guarantees each state only carries its own valid fields." },
+      { q: "4. You want a type `PublicUser` identical to `User` but without `passwordHash`.", opts: ["Pick<User, 'passwordHash'>", "Omit<User, 'passwordHash'>", "Exclude<User, 'passwordHash'>", "Partial<User>"], ans: 1, why: "`Omit<T, K>` removes specified keys from an object type (`Exclude` is for unions)." },
+      { q: "5. What happens to `interface User { id: number }` when compiled to JavaScript?", opts: ["Turns into a JS class", "Validated automatically at runtime", "Completely erased (0 bytes in JS)", "Stored in window.__types"], ans: 2, why: "TypeScript performs static type erasure—runtime validation requires schemas like Zod." },
+      { q: "6. How do you prevent accidentally passing a `UserId` string into a function expecting `OrderId`?", opts: ["Branded Types (string & { __brand: 'Order' })", "Using `any`", "Using `typeof`", "Using `Partial<string>`"], ans: 0, why: "A phantom `__brand` property distinguishes two string aliases at compile time with zero runtime cost." }
+    ];
+    let qAns = {};
+    function renderQuiz() {
+      const box = document.getElementById("quizContainer"); box.replaceChildren(); let score = 0;
+      QUIZZES.forEach((qz, qi) => {
+        const p = qAns[qi]; if (p === qz.ans) score++;
+        const card = document.createElement("div"); card.className = "quiz-card";
+        card.innerHTML = `<div style="font-weight:700;font-size:14px;">${qz.q}</div><div class="quiz-opts">${qz.opts.map((o, oi) => `<button class="quiz-opt ${p !== undefined ? (oi === qz.ans ? "right" : oi === p ? "wrong" : "") : ""}" data-q="${qi}" data-o="${oi}">${o}</button>`).join("")}</div>${p !== undefined ? `<div style="margin-top:10px;font-size:12px;color:var(--b-gen-text);">💡 ${qz.why}</div>` : ""}`;
+        box.appendChild(card);
+      });
+      document.getElementById("quizScore").textContent = `${score} / ${QUIZZES.length}`;
+      box.querySelectorAll(".quiz-opt").forEach(b => { b.onclick = () => { qAns[Number(b.dataset.q)] = Number(b.dataset.o); renderQuiz(); }; });
+    }
+
+    const views = { tabLab: labView, tabCompiler: compilerView, tabQuiz: quizView };
+    document.querySelectorAll(".tab-btn").forEach(btn => btn.onclick = () => {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active")); btn.classList.add("active");
+      Object.values(views).forEach(v => v.classList.add("hidden")); views[btn.id].classList.remove("hidden");
+    });
+    searchInput.addEventListener("input", renderList);
+
+    drawCompiler(); renderQuiz(); selectUtil(selectedId);
+  </script>
+  <script>
+    (() => {
+      const meta = document.querySelector('meta[name="color-scheme"]');
+      const btn = document.getElementById("themeToggle");
+      const mq = window.matchMedia("(prefers-color-scheme: dark)");
+      const apply = (val) => { meta.content = (val === "light" || val === "dark") ? val : "light dark"; };
+      if (btn) {
+        btn.addEventListener("click", () => {
+          const sys = mq.matches ? "dark" : "light";
+          const current = (meta.content === "light" || meta.content === "dark") ? meta.content : sys;
+          const target = current === "dark" ? "light" : "dark";
+          if (target === sys) {
+            try { localStorage.removeItem("color-scheme"); } catch {}
+            apply(null);
+          } else {
+            try { localStorage.setItem("color-scheme", target); } catch {}
+            apply(target);
+          }
+        });
+      }
+      window.addEventListener("storage", (e) => {
+        if (e.key === "color-scheme") apply(e.newValue);
+      });
+      if (location.protocol === "file:") {
+        document.addEventListener("click", (e) => {
+          const a = e.target.closest('a[href$=".html"]');
+          if (!a) return;
+          if (meta.content === "light" || meta.content === "dark") {
+            const url = new URL(a.href, location.href);
+            url.searchParams.set("theme", meta.content);
+            a.href = url.toString();
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
