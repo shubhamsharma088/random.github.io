@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    try {
+      const stored = localStorage.getItem("color-scheme");
+      const qp = location.protocol === "file:" ? new URLSearchParams(location.search).get("theme") : null;
+      const val = (stored === "light" || stored === "dark") ? stored : (qp === "light" || qp === "dark" ? qp : "light dark");
+      document.querySelector('meta[name="color-scheme"]').content = val;
+    } catch {}
+  </script>
+  <meta name="description" content="Interactive visual mental models for modern Web Platform APIs, React state &amp; visual labs, TypeScript type system, Java concurrency, and Java generics &amp; data structures." />
+  <title>Interactive Visual Models | shubhamsharma088</title>
+  <style>
+    @layer reset, base, components;
+
+    @layer reset {
+      html {
+        box-sizing: border-box;
+      }
+
+      body,
+      header,
+      nav,
+      main,
+      footer,
+      section,
+      article,
+      ul,
+      li,
+      a,
+      div,
+      span {
+        box-sizing: inherit;
+      }
+
+      html,
+      body,
+      h1,
+      h2,
+      h3,
+      p,
+      ul,
+      li {
+        margin: 0;
+        padding: 0;
+      }
+
+      ul {
+        list-style: none;
+      }
+    }
+
+    @layer base {
+      :root {
+        color-scheme: light dark;
+
+        --bg: light-dark(#f8fafc, #090b10);
+        --surface: light-dark(#ffffff, #11141d);
+        --surface-2: light-dark(#f1f5f9, #181c28);
+        --surface-hover: light-dark(#e2e8f0, #202536);
+        --header-bg: light-dark(rgba(255, 255, 255, 0.92), rgba(17, 20, 29, 0.92));
+        --footer-bg: light-dark(rgba(255, 255, 255, 0.85), rgba(17, 20, 29, 0.72));
+        --card-bg: light-dark(rgba(255, 255, 255, 0.94), rgba(17, 20, 29, 0.94));
+        --card-hover: light-dark(#ffffff, #151926);
+        --dot-grid: light-dark(#cbd5e1, #1b2030);
+        --border: light-dark(#cbd5e1, #252b3b);
+        --border-hover: light-dark(#64748b, #3a4259);
+        --text: light-dark(#0f172a, #eef1f8);
+        --muted: light-dark(#475569, #94a0b8);
+        --tag-text: light-dark(#334155, #cbd5e1);
+
+        --accent-web: #06b6d4;
+        --accent-web-text: light-dark(#0e7490, #06b6d4);
+        --accent-indigo: #818cf8;
+        --accent-react: #38bdf8;
+        --accent-react-text: light-dark(#0369a1, #38bdf8);
+        --accent-r19: #a855f7;
+        --accent-java: #f97316;
+        --accent-java-text: light-dark(#c2410c, #f97316);
+        --accent-java-end: #ef4444;
+        --accent-lab: #a855f7;
+        --accent-lab-text: light-dark(#7e22ce, #a855f7);
+        --accent-generics: #34d399;
+        --accent-generics-text: light-dark(#047857, #34d399);
+        --accent-generics-end: #38bdf8;
+        --accent-ts: #3b82f6;
+        --accent-ts-text: light-dark(#1d4ed8, #60a5fa);
+        --accent-ts-end: #06b6d4;
+        --accent-green: #22c55e;
+        --eyebrow-bg: light-dark(rgba(14, 116, 144, 0.08), rgba(6, 182, 212, 0.1));
+        --eyebrow-border: light-dark(rgba(14, 116, 144, 0.28), rgba(6, 182, 212, 0.3));
+        --card-shadow-color: light-dark(rgba(15, 23, 42, 0.08), transparent);
+
+        --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+        --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      }
+
+      :root:has(> head > meta[name="color-scheme"][content="dark"]) {
+        color-scheme: dark;
+      }
+      :root:has(> head > meta[name="color-scheme"][content="light"]) {
+        color-scheme: light;
+      }
+
+      body {
+        min-block-size: 100dvh;
+        display: flex;
+        flex-direction: column;
+        background-color: var(--bg);
+        background-image: radial-gradient(var(--dot-grid) 1px, transparent 1px);
+        background-size: 22px 22px;
+        color: var(--text);
+        font-family: var(--font-sans);
+        font-size: 15px;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .visually-hidden:where(:not(:focus-within, :active)) {
+        position: absolute !important;
+        clip-path: inset(50%) !important;
+        overflow: hidden !important;
+        width: 1px !important;
+        height: 1px !important;
+        margin: -1px !important;
+        padding: 0 !important;
+        border: 0 !important;
+        white-space: nowrap !important;
+      }
+
+      :where(a, button):focus-visible {
+        outline: 2px solid var(--accent-web-text);
+        outline-offset: 3px;
+        border-radius: 6px;
+      }
+    }
+
+    @layer components {
+      .site-header {
+        background-color: var(--header-bg);
+        backdrop-filter: blur(8px);
+        border-block-end: 1px solid var(--border);
+        padding-block: 12px;
+        padding-inline: clamp(16px, 4vw, 32px);
+      }
+
+      .header-inner {
+        max-inline-size: 1080px;
+        margin-inline: auto;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px 20px;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 700;
+        font-size: 15px;
+        letter-spacing: -0.02em;
+        color: var(--text);
+      }
+
+      .brand-mark {
+        inline-size: 28px;
+        block-size: 28px;
+        border-radius: 8px;
+        background: linear-gradient(135deg, var(--accent-web), var(--accent-r19));
+        display: grid;
+        place-items: center;
+        font-family: var(--font-mono);
+        font-weight: 800;
+        font-size: 13px;
+        color: #05080f;
+        flex-shrink: 0;
+      }
+
+      .nav-list {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .nav-link {
+        display: inline-flex;
+        align-items: center;
+        min-block-size: 32px;
+        padding-block: 5px;
+        padding-inline: 11px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background-color: var(--surface-2);
+        color: var(--muted);
+        text-decoration: none;
+        font-size: 13px;
+        font-weight: 600;
+        transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+      }
+
+      .nav-link:hover {
+        color: var(--text);
+        border-color: var(--border-hover);
+        background-color: var(--surface-hover);
+      }
+
+      .theme-toggle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        min-inline-size: 32px;
+        min-block-size: 32px;
+        padding-block: 5px;
+        padding-inline: 10px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background-color: var(--surface-2);
+        color: var(--text);
+        cursor: pointer;
+        font-family: inherit;
+        font-size: 12.5px;
+        font-weight: 600;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
+      }
+
+      .theme-toggle:hover {
+        border-color: var(--border-hover);
+        background-color: var(--surface-hover);
+      }
+
+      .theme-opt-light { display: none; }
+      .theme-opt-dark { display: inline-flex; align-items: center; gap: 5px; }
+
+      @media (prefers-color-scheme: dark) {
+        :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-opt-dark { display: none; }
+        :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-opt-light { display: inline-flex; align-items: center; gap: 5px; }
+      }
+
+      :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-opt-dark { display: none; }
+      :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-opt-light { display: inline-flex; align-items: center; gap: 5px; }
+
+      .page-main {
+        flex: 1;
+        inline-size: 100%;
+        max-inline-size: 1080px;
+        margin-inline: auto;
+        padding-block: clamp(32px, 6vw, 64px);
+        padding-inline: clamp(16px, 4vw, 32px);
+      }
+
+      .hero {
+        max-inline-size: 68ch;
+        margin-block-end: clamp(28px, 5vw, 44px);
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--accent-web-text);
+        background-color: var(--eyebrow-bg);
+        border: 1px solid var(--eyebrow-border);
+        padding-block: 4px;
+        padding-inline: 10px;
+        border-radius: 999px;
+        margin-block-end: 14px;
+      }
+
+      .eyebrow-dot {
+        inline-size: 7px;
+        block-size: 7px;
+        border-radius: 50%;
+        background-color: var(--accent-green);
+      }
+
+      .hero h1 {
+        font-size: clamp(1.75rem, 1.25rem + 2vw, 2.5rem);
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        line-height: 1.15;
+        margin-block-end: 12px;
+      }
+
+      .hero-desc {
+        color: var(--muted);
+        font-size: 16px;
+        line-height: 1.6;
+      }
+
+      .model-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+        gap: 20px;
+      }
+
+      .model-card {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        background-color: var(--card-bg);
+        border: 1px solid var(--border);
+        border-block-start-width: 3px;
+        border-radius: 14px;
+        padding: 22px;
+        box-shadow: 0 6px 20px var(--card-shadow-color);
+        transition: border-color 0.16s ease, background-color 0.16s ease;
+      }
+
+      .model-card--web {
+        border-block-start-color: var(--accent-web);
+      }
+
+      .model-card--react {
+        border-block-start-color: var(--accent-react);
+      }
+
+      .model-card--java {
+        border-block-start-color: var(--accent-java);
+      }
+
+      .model-card--lab {
+        border-block-start-color: var(--accent-lab);
+      }
+
+      .model-card--generics {
+        border-block-start-color: var(--accent-generics);
+      }
+
+      .model-card--ts {
+        border-block-start-color: var(--accent-ts);
+      }
+
+      .model-card:hover {
+        background-color: var(--card-hover);
+        border-color: var(--border-hover);
+      }
+
+      .model-card--web:hover {
+        border-block-start-color: var(--accent-web);
+      }
+
+      .model-card--react:hover {
+        border-block-start-color: var(--accent-react);
+      }
+
+      .model-card--java:hover {
+        border-block-start-color: var(--accent-java);
+      }
+
+      .model-card--lab:hover {
+        border-block-start-color: var(--accent-lab);
+      }
+
+      .model-card--generics:hover {
+        border-block-start-color: var(--accent-generics);
+      }
+
+      .model-card--ts:hover {
+        border-block-start-color: var(--accent-ts);
+      }
+
+      .card-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .card-badge {
+        inline-size: 38px;
+        block-size: 38px;
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        font-weight: 900;
+        font-size: 16px;
+        color: #05080f;
+        flex-shrink: 0;
+      }
+
+      .card-badge--web {
+        background: linear-gradient(135deg, var(--accent-web), var(--accent-indigo));
+      }
+
+      .card-badge--react {
+        background: linear-gradient(135deg, var(--accent-react), var(--accent-r19));
+      }
+
+      .card-badge--java {
+        background: linear-gradient(135deg, var(--accent-java), var(--accent-java-end));
+        color: #ffffff;
+      }
+
+      .card-badge--lab {
+        background: linear-gradient(135deg, var(--accent-web), var(--accent-lab));
+        color: #ffffff;
+      }
+
+      .card-badge--generics {
+        background: linear-gradient(135deg, var(--accent-generics), var(--accent-generics-end));
+        font-family: var(--font-mono);
+        font-size: 13px;
+        color: #05080f;
+      }
+
+      .card-badge--ts {
+        background: linear-gradient(135deg, var(--accent-ts), var(--accent-ts-end));
+        font-family: var(--font-mono);
+        font-size: 14px;
+        color: #ffffff;
+      }
+
+      .card-meta {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--muted);
+        background-color: var(--surface-2);
+        border: 1px solid var(--border);
+        padding-block: 3px;
+        padding-inline: 8px;
+        border-radius: 6px;
+      }
+
+      .card-title {
+        font-size: 1.2rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        line-height: 1.3;
+      }
+
+      .card-link {
+        color: var(--text);
+        text-decoration: none;
+      }
+
+      .card-link::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: 14px;
+      }
+
+      .card-link:focus-visible {
+        outline: 2px solid var(--accent-web);
+        outline-offset: 4px;
+        border-radius: 4px;
+      }
+
+      .card-desc {
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.55;
+      }
+
+      .tag-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-block-start: auto;
+        padding-block-start: 4px;
+      }
+
+      .tag {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--tag-text);
+        background-color: var(--surface-2);
+        border: 1px solid var(--border);
+        padding-block: 3px;
+        padding-inline: 8px;
+        border-radius: 6px;
+      }
+
+      .card-cta {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        font-weight: 600;
+        padding-block-start: 8px;
+        border-block-start: 1px solid var(--border);
+      }
+
+      .model-card--web .card-cta {
+        color: var(--accent-web-text);
+      }
+
+      .model-card--react .card-cta {
+        color: var(--accent-react-text);
+      }
+
+      .model-card--java .card-cta {
+        color: var(--accent-java-text);
+      }
+
+      .model-card--lab .card-cta {
+        color: var(--accent-lab-text);
+      }
+
+      .model-card--generics .card-cta {
+        color: var(--accent-generics-text);
+      }
+
+      .model-card--ts .card-cta {
+        color: var(--accent-ts-text);
+      }
+
+      .card-arrow {
+        display: inline-block;
+      }
+
+      .site-footer {
+        border-block-start: 1px solid var(--border);
+        background-color: var(--footer-bg);
+        padding-block: 16px;
+        padding-inline: clamp(16px, 4vw, 32px);
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .footer-inner {
+        max-inline-size: 1080px;
+        margin-inline: auto;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px 16px;
+      }
+
+      .footer-link {
+        color: var(--text);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+
+      .footer-link:hover {
+        color: var(--accent-web-text);
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        .model-card {
+          transition: transform 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+        }
+
+        .card-arrow {
+          transition: transform 0.15s ease;
+        }
+
+        .model-card:hover {
+          transform: translateY(-2px);
+        }
+
+        .model-card:hover .card-arrow {
+          transform: translateX(3px);
+        }
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">VM</span>
+        <span>Visual Mental Models</span>
+      </div>
+      <nav aria-label="Primary">
+        <ul class="nav-list" role="list">
+          <li><a class="nav-link" href="./web-tech.html">Web Platform APIs</a></li>
+          <li><a class="nav-link" href="./react.html">React Hooks &amp; State</a></li>
+          <li><a class="nav-link" href="./java-concurrency-visual-guide.html">Java Concurrency</a></li>
+          <li><a class="nav-link" href="./web-react-visual-lab.html">Web &amp; React Lab</a></li>
+          <li><a class="nav-link" href="./typescript-visual-lab.html">TypeScript Lab</a></li>
+          <li><a class="nav-link" href="./java-generics-visulaizer.html">Java Generics X-Ray</a></li>
+          <li><a class="nav-link" href="https://github.com/shubhamsharma088/random.github.io">GitHub Repo</a></li>
+        </ul>
+      </nav>
+      <button type="button" class="theme-toggle" id="themeToggle">
+        <span class="theme-opt-dark"><span aria-hidden="true">🌙</span><span>Dark</span><span class="visually-hidden"> theme</span></span>
+        <span class="theme-opt-light"><span aria-hidden="true">☀️</span><span>Light</span><span class="visually-hidden"> theme</span></span>
+      </button>
+    </div>
+  </header>
+
+  <main class="page-main">
+    <section class="hero" aria-labelledby="page-title">
+      <div class="eyebrow">
+        <span class="eyebrow-dot" aria-hidden="true"></span>
+        <span>GitHub Pages Hub</span>
+      </div>
+      <h1 id="page-title">Interactive Visual Models</h1>
+      <p class="hero-desc">
+        Explore interactive architecture stacks, execution timelines, live capability probes, and
+        memory-level visual labs for modern browser APIs, React state management, Java concurrency,
+        and Java generics &amp; data structures.
+      </p>
+    </section>
+
+    <section aria-label="Available models">
+      <ul class="model-grid" role="list">
+        <li class="model-card model-card--web">
+          <div class="card-top">
+            <div class="card-badge card-badge--web" aria-hidden="true">B</div>
+            <span class="card-meta">web-tech.html</span>
+          </div>
+          <h2 class="card-title">
+            <a class="card-link" href="./web-tech.html">Browser &amp; Web APIs — Visual Baseline Model</a>
+          </h2>
+          <p class="card-desc">
+            Inspect 25 Web APIs across 6 architecture layers with Baseline 2025/2026 and Widely
+            Available filters, live browser capability probing, and an interactive 6-phase Frame
+            &amp; Event Loop simulator.
+          </p>
+          <div class="tag-list">
+            <span class="tag">Architecture Stack</span>
+            <span class="tag">Frame &amp; Event Loop</span>
+            <span class="tag">Live Browser Probe</span>
+          </div>
+          <div class="card-cta" aria-hidden="true">
+            <span>Open model</span>
+            <span class="card-arrow">→</span>
+          </div>
+        </li>
+
+        <li class="model-card model-card--react">
+          <div class="card-top">
+            <div class="card-badge card-badge--react" aria-hidden="true">⚛</div>
+            <span class="card-meta">react.html</span>
+          </div>
+          <h2 class="card-title">
+            <a class="card-link" href="./react.html">React Hooks &amp; State Architecture — Visual Model</a>
+          </h2>
+          <p class="card-desc">
+            Explore 16 hooks and state libraries across Core Hooks, React 19 async actions and
+            concurrency, effects/refs, memoization &amp; React Compiler, Zustand, TanStack Query,
+            Jotai, Redux, and XState, plus a 6-phase Render → Paint Timeline.
+          </p>
+          <div class="tag-list">
+            <span class="tag">React Hooks Map</span>
+            <span class="tag">Render → Paint Timeline</span>
+            <span class="tag">State Libraries</span>
+          </div>
+          <div class="card-cta" aria-hidden="true">
+            <span>Open model</span>
+            <span class="card-arrow">→</span>
+          </div>
+        </li>
+
+        <li class="model-card model-card--java">
+          <div class="card-top">
+            <div class="card-badge card-badge--java" aria-hidden="true">☕</div>
+            <span class="card-meta">java-concurrency-visual-guide.html</span>
+          </div>
+          <h2 class="card-title">
+            <a class="card-link" href="./java-concurrency-visual-guide.html">Java Concurrency Visual Guide — For Beginners</a>
+          </h2>
+          <p class="card-desc">
+            Explore 12 concurrency utilities across 4 layers — Virtual Threads &amp;
+            StructuredTaskScope (Java 8 → 26), Explicit Locks, Coordinators &amp; BlockingQueue,
+            and ConcurrentHashMap &amp; lock-free Atomics — with live interactive playgrounds and a
+            6-state Thread Lifecycle cheat-sheet.
+          </p>
+          <div class="tag-list">
+            <span class="tag">Utilities Map</span>
+            <span class="tag">Thread States &amp; Cheat-Sheet</span>
+            <span class="tag">Live Playgrounds</span>
+          </div>
+          <div class="card-cta" aria-hidden="true">
+            <span>Open model</span>
+            <span class="card-arrow">→</span>
+          </div>
+        </li>
+
+        <li class="model-card model-card--lab">
+          <div class="card-top">
+            <div class="card-badge card-badge--lab" aria-hidden="true">⚡</div>
+            <span class="card-meta">web-react-visual-lab.html</span>
+          </div>
+          <h2 class="card-title">
+            <a class="card-link" href="./web-react-visual-lab.html">Web &amp; React — Visual Lab (Baseline 2026 + React 19)</a>
+          </h2>
+          <p class="card-desc">
+            Hands-on SVG visual labs covering 10 topics across Baseline 2026 Web APIs, React 19
+            concurrency &amp; actions, and modern state stores, plus a Unified Browser + React
+            Frame Pipeline and Pick-the-Tool Challenge.
+          </p>
+          <div class="tag-list">
+            <span class="tag">10 Visual Labs</span>
+            <span class="tag">Frame Pipeline</span>
+            <span class="tag">Pick-the-Tool Quiz</span>
+          </div>
+          <div class="card-cta" aria-hidden="true">
+            <span>Open model</span>
+            <span class="card-arrow">→</span>
+          </div>
+        </li>
+
+        <li class="model-card model-card--generics">
+          <div class="card-top">
+            <div class="card-badge card-badge--generics" aria-hidden="true">&lt;T&gt;</div>
+            <span class="card-meta">java-generics-visulaizer.html</span>
+          </div>
+          <h2 class="card-title">
+            <a class="card-link" href="./java-generics-visulaizer.html">JVM.XRAY — Java Generics &amp; Data Structures Visualizer</a>
+          </h2>
+          <p class="card-desc">
+            Explore Java 21+ generics variance, PECS rules, and type erasure alongside a
+            memory-level Data Structures Engine, Guava / Eclipse Collections / Vavr X-Ray, and a
+            Memory &amp; Decision Matrix.
+          </p>
+          <div class="tag-list">
+            <span class="tag">Generics &amp; PECS Lab</span>
+            <span class="tag">Data Structures Engine</span>
+            <span class="tag">Guava · Eclipse · Vavr</span>
+          </div>
+          <div class="card-cta" aria-hidden="true">
+            <span>Open model</span>
+            <span class="card-arrow">→</span>
+          </div>
+        </li>
+
+        <li class="model-card model-card--ts">
+          <div class="card-top">
+            <div class="card-badge card-badge--ts" aria-hidden="true">TS</div>
+            <span class="card-meta">typescript-visual-lab.html</span>
+          </div>
+          <h2 class="card-title">
+            <a class="card-link" href="./typescript-visual-lab.html">TypeScript — Visual Type-System Lab</a>
+          </h2>
+          <p class="card-desc">
+            Interactive SVG visual labs for 10 TypeScript concepts — types as sets, structural
+            typing, discriminated unions, generics, mapped utilities, conditional
+            <code>infer</code>, branded IDs, <code>satisfies</code>, and variance — plus a Compiler
+            &amp; Type Erasure stepper and Type-Mastery Quiz.
+          </p>
+          <div class="tag-list">
+            <span class="tag">10 Type-System Labs</span>
+            <span class="tag">Compiler Erasure</span>
+            <span class="tag">Type-Mastery Quiz</span>
+          </div>
+          <div class="card-cta" aria-hidden="true">
+            <span>Open model</span>
+            <span class="card-arrow">→</span>
+          </div>
+        </li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Static visual reference models by shubhamsharma088</span>
+      <a class="footer-link" href="https://github.com/shubhamsharma088/random.github.io">View source on GitHub</a>
+    </div>
+  </footer>
+  <script>
+    (() => {
+      const meta = document.querySelector('meta[name="color-scheme"]');
+      const btn = document.getElementById("themeToggle");
+      const mq = window.matchMedia("(prefers-color-scheme: dark)");
+      const apply = (val) => { meta.content = (val === "light" || val === "dark") ? val : "light dark"; };
+      if (btn) {
+        btn.addEventListener("click", () => {
+          const sys = mq.matches ? "dark" : "light";
+          const current = (meta.content === "light" || meta.content === "dark") ? meta.content : sys;
+          const target = current === "dark" ? "light" : "dark";
+          if (target === sys) {
+            try { localStorage.removeItem("color-scheme"); } catch {}
+            apply(null);
+          } else {
+            try { localStorage.setItem("color-scheme", target); } catch {}
+            apply(target);
+          }
+        });
+      }
+      window.addEventListener("storage", (e) => {
+        if (e.key === "color-scheme") apply(e.newValue);
+      });
+      if (location.protocol === "file:") {
+        document.addEventListener("click", (e) => {
+          const a = e.target.closest('a[href$=".html"]');
+          if (!a) return;
+          if (meta.content === "light" || meta.content === "dark") {
+            const url = new URL(a.href, location.href);
+            url.searchParams.set("theme", meta.content);
+            a.href = url.toString();
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
